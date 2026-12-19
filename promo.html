@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RN promo</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,700;1,700&family=Playfair+Display:ital,wght@1,800&family=Tajawal:wght@500;800&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:#470d0b;color:#fbecd5;overflow:hidden}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 28px;box-sizing:border-box}
+h1{font:700 64px/1.15 Amiri,serif;margin:0}
+p{font:500 26px/1.5 Tajawal,sans-serif;color:#e3c9a8;margin:14px 0 0}
+.k{color:#e9b872}
+.en{font:italic 800 120px/1 "Playfair Display",serif;direction:ltr}
+.tag{font:800 20px Tajawal,sans-serif;letter-spacing:.35em;color:#d8b99a;direction:ltr;margin-top:10px}
+.url{font:800 24px Tajawal,sans-serif;direction:ltr;color:#e9b872;margin-top:18px}
+</style></head><body>
+<div id="c"></div>
+<script>
+const q=new URLSearchParams(location.search),c=document.getElementById('c');
+const esc=s=>String(s||'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+const t=esc(q.get('t')).replace(/\*(.+?)\*/g,'<span class="k">$1</span>').replace(/\\n/g,'<br>');
+c.innerHTML=(q.get('logo')?'<div class="en">RN</div><div class="tag">C O M B O</div>':'')+(t?`<h1 style="font-size:${q.get('z')||64}px">${t}</h1>`:'')+(q.get('s')?`<p>${esc(q.get('s'))}</p>`:'')+(q.get('u')?`<div class="url">${esc(q.get('u'))}</div>`:'');
+</script>
+</body></html>
