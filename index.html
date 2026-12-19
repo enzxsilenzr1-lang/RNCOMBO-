@@ -200,8 +200,9 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 .boxes button:disabled{background:var(--bg);color:var(--mute);cursor:default}
 .boxes button.boom{background:var(--hot2);color:var(--ink)}
 .win{color:var(--mint)}
-.ludo{width:min(560px,100%);display:block}
-.ludo .mv{cursor:pointer}.ludo .ring{animation:pl .9s infinite}
+.ludo{width:min(640px,100%);display:block}
+.ludo .mv{cursor:pointer}.ludo .ring{animation:pl .8s infinite}.ludo .mv .tok{animation:bob .7s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes bob{50%{transform:translateY(-.18px) scale(1.12)}}
+#phone.game #phMsgs{max-height:9vh}#phone.game .ph-main{padding:10px 8px;gap:8px}
 .lbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .lbar span{display:flex;align-items:center;gap:6px;background:var(--bg);border:2px solid var(--line);border-radius:99px;padding:4px 12px;font-size:15px}
 .lbar span.on{border-color:var(--mint)}.lbar i{width:14px;height:14px;border-radius:50%;display:inline-block}
@@ -576,7 +577,7 @@ function lCell(ci,p,k){
 function ludoBoard(L,clickable){
  let h='<svg class="ludo" viewBox="-.2 -.2 15.4 15.4" role="img" aria-label="لوحة لودو"><rect x="-.2" y="-.2" width="15.4" height="15.4" rx=".5" fill="#fbecd5"/>';
  LBASE.forEach(([r,c],ci)=>{h+=`<rect x="${c}" y="${r}" width="6" height="6" fill="${LC[ci].c}" rx=".3"/><rect x="${c+.7}" y="${r+.7}" width="4.6" height="4.6" fill="#fff8ec" rx=".4"/>`;
-  for(let k=0;k<4;k++){const[y,x]=lCell(ci,-1,k);h+=`<circle cx="${x}" cy="${y}" r=".55" fill="${LC[ci].c}" opacity=".25"/>`}});
+  for(let k=0;k<4;k++){const[y,x]=lCell(ci,-1,k);h+=`<circle cx="${x}" cy="${y}" r=".62" fill="${LC[ci].c}" opacity=".28" stroke="${LC[ci].c}" stroke-width=".05"/>`}});
  LPATH.forEach(([r,c],i)=>{const st=LSTART.indexOf(i);h+=`<rect x="${c}" y="${r}" width="1" height="1" fill="${st>=0?LC[st].c:'#fff'}" stroke="#c9b49a" stroke-width=".04"/>`;
   if(LSAFE.includes(i)&&st<0)h+=`<text x="${c+.5}" y="${r+.72}" font-size=".62" text-anchor="middle" fill="#b9a084">★</text>`});
  LHOME.forEach((cells,ci)=>cells.forEach(([r,c])=>{h+=`<rect x="${c}" y="${r}" width="1" height="1" fill="${LC[ci].c}" stroke="#c9b49a" stroke-width=".04"/>`}));
@@ -584,9 +585,15 @@ function ludoBoard(L,clickable){
  const groups={};
  L.pl.forEach((pl,j)=>L.pos[j].forEach((p,k)=>{const[y,x]=lCell(pl.ci,p,k);const key=y.toFixed(2)+','+x.toFixed(2);(groups[key]=groups[key]||[]).push({j,k,x,y,ci:pl.ci})}));
  Object.values(groups).forEach(g=>g.forEach((t,i)=>{
-  const off=g.length>1?(i-(g.length-1)/2)*.28:0,x=t.x+off,y=t.y-(g.length>1?off*.3:0);
-  const mv=clickable&&L.phase==='move'&&t.j===L.turn&&L.mv.includes(t.k);
-  h+=`<g ${mv?`class="mv" data-t="${t.k}"`:''}>${mv?`<circle class="ring" cx="${x}" cy="${y}" r=".52" fill="none" stroke="#2a0807" stroke-width=".1"/>`:''}<circle cx="${x}" cy="${y}" r=".38" fill="${LC[t.ci].c}" stroke="#fff" stroke-width=".09"/><circle cx="${x}" cy="${y}" r=".15" fill="rgba(0,0,0,.25)"/>${mv?`<circle cx="${x}" cy="${y}" r=".7" fill="transparent"/>`:''}</g>`;
+  const n=g.length,off=n>1?(i-(n-1)/2)*(n>2?.24:.3):0,sc=n>2?.8:n>1?.9:1,x=t.x+off,y=t.y+(n>1?(i%2?.1:-.1):0);
+  const mv=clickable&&L.phase==='move'&&t.j===L.turn&&L.mv.includes(t.k),col=LC[t.ci].c,R=.44*sc;
+  h+=`<g ${mv?`class="mv" data-t="${t.k}"`:''}>`
+   +(mv?`<circle class="ring" cx="${x}" cy="${y}" r="${R+.2}" fill="none" stroke="#2a0807" stroke-width=".16"/><circle cx="${x}" cy="${y}" r="${R+.2}" fill="none" stroke="#e9b872" stroke-width=".08" stroke-dasharray=".2 .1"/>`:'')
+   +`<g class="tok"><ellipse cx="${x}" cy="${y+R*.72}" rx="${R*.85}" ry="${R*.32}" fill="rgba(0,0,0,.3)"/>`
+   +`<circle cx="${x}" cy="${y}" r="${R}" fill="${col}" stroke="#2a0807" stroke-width=".08"/>`
+   +`<circle cx="${x}" cy="${y}" r="${R*.6}" fill="none" stroke="#fff" stroke-width=".07"/>`
+   +`<circle cx="${x-R*.32}" cy="${y-R*.34}" r="${R*.2}" fill="#fff" opacity=".7"/></g>`
+   +(mv?`<circle cx="${x}" cy="${y}" r=".75" fill="transparent"/>`:'')+`</g>`;
  }));
  return h+'</svg>';
 }
@@ -833,7 +840,7 @@ function phoneView(v){
   $('phCI').inputMode=num?'numeric':'text';$('phCI').placeholder=num?'رقمك':'جوابك';
   return;
  }
- $('phCI').inputMode='text';$('phCI').placeholder='اكتب جوابك أو رسالتك';
+ $('phone').classList.toggle('game',v.kind==='ludo'||v.kind==='xo');$('phCI').inputMode='text';$('phCI').placeholder='اكتب جوابك أو رسالتك';
  if(v.kind==='boxes'){
   const my=v.turn===P.name;
   V.innerHTML=`<p class="meta">باقي ${ar(v.left)} لاعبين</p><div class="disp" style="font-size:30px">${my?'دورك! اختر صندوق':'الدور على: '+esc(v.turn)}</div>
