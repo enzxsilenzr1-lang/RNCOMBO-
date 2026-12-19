@@ -39,7 +39,7 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px
 .logo{flex-direction:column;gap:0;line-height:1}.logo small{font:500 10px/1 Georgia,serif;letter-spacing:.45em;font-style:normal;color:var(--mute);margin-top:2px}
 nav a.l{color:var(--ink);text-decoration:none;font-weight:700;padding:8px}
 .hero{background:var(--brand);padding:28px 0 0;overflow:hidden}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:end}
+.hero .wrap{display:block;padding-bottom:30px}
 .hero h1{font-size:clamp(40px,7vw,68px);color:var(--ink)}
 .tag{font:700 14px/1 Tajawal,sans-serif;letter-spacing:.3em;color:var(--mute);direction:ltr;text-align:end;margin-bottom:14px}
 .hero p{color:var(--mute);font-size:18px;max-width:34em}
@@ -59,22 +59,7 @@ nav a.l{color:var(--ink);text-decoration:none;font-weight:700;padding:8px}
     <p>ألعاب جماعية سريعة بالعربي: اجمع أصحابك حول شاشة وحدة، أو خلّ شات بثّك يتنافس بالكتابة. بدون تحميل وبدون تسجيل.</p>
     <div class="cta"><button class="b-mint" onclick="document.getElementById('games').scrollIntoView({behavior:'smooth'})">اختر لعبة</button><button class="b-ghost" id="heroJoin">ادخل برمز</button></div>
   </div>
-  <svg class="art" viewBox="0 0 520 360" aria-hidden="true">
-    <rect x="40" y="30" width="360" height="250" rx="22" fill="#2a0807"/>
-    <rect x="58" y="48" width="324" height="40" rx="10" fill="#5e1a16"/>
-    <text x="364" y="74" fill="#e9b872" font-family="Amiri" font-size="22" text-anchor="end">كلمات مقلوبة</text>
-    <text x="76" y="74" fill="#d8b99a" font-family="Tajawal" font-size="16">٠:١٤</text>
-    <text x="220" y="165" fill="#fbecd5" font-family="Amiri" font-weight="700" font-size="64" text-anchor="middle">ةوهق</text>
-    <rect x="80" y="200" width="280" height="14" rx="7" fill="#5e1a16"/><rect x="80" y="200" width="190" height="14" rx="7" fill="#fbecd5"/>
-    <g font-family="Tajawal" font-size="15" fill="#fbecd5">
-      <rect x="300" y="150" width="200" height="40" rx="14" fill="#e9b872"/><text x="485" y="176" text-anchor="end" fill="#2a0807" font-weight="700">نوره: قهوة ✓</text>
-      <rect x="320" y="200" width="180" height="40" rx="14" fill="#fbecd5"/><text x="485" y="226" text-anchor="end" fill="#2a0807">فهد: قهوه</text>
-      <rect x="340" y="250" width="160" height="40" rx="14" fill="#fbecd5"/><text x="485" y="276" text-anchor="end" fill="#2a0807">سلطان: هوقة</text>
-    </g>
-    <rect x="150" y="280" width="140" height="22" fill="#2a0807"/><rect x="110" y="300" width="220" height="20" rx="8" fill="#2a0807"/>
-    <circle cx="90" cy="335" r="30" fill="#c98b4a"/><circle cx="160" cy="345" r="26" fill="#e9b872"/><circle cx="380" cy="340" r="32" fill="#fbecd5"/><circle cx="450" cy="348" r="24" fill="#c98b4a"/>
-    <rect x="50" y="330" width="80" height="40" fill="#c98b4a"/><rect x="134" y="340" width="52" height="30" fill="#e9b872"/><rect x="348" y="335" width="64" height="35" fill="#fbecd5"/><rect x="426" y="345" width="48" height="25" fill="#c98b4a"/>
-  </svg>
+  
 </div></header>
 
 <style>
