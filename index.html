@@ -190,6 +190,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 .boxes button:disabled{background:var(--bg);color:var(--mute);cursor:default}
 .boxes button.boom{background:var(--hot2);color:var(--ink)}
 .win{color:var(--mint)}
+.qmodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;width:min(620px,100%)}.qmodes button{display:flex;flex-direction:column;gap:6px;text-align:start;padding:16px;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:18px}.qmodes button.on{border-color:var(--mint)}.qmodes b{font:700 22px Amiri,serif}.qmodes span{font-weight:400;font-size:14px;color:var(--mute)}
 .hlLog{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:640px;max-height:220px;overflow:auto}.hlLog span{background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:16px}.hlLog span.ok{border-color:var(--mint);color:var(--mint)}
 .ph-log{white-space:pre-line}
 .ludo{width:min(640px,100%);display:block}
@@ -422,26 +423,48 @@ function genQ(id){
   const r=fn(a,b);return{q:`${ar(a)} ${o} ${ar(b)}`,a:[String(r)],show:ar(r),hint:'كم الناتج؟'}}
  return pickQ(id);
 }
-function startQuiz(id){
- G={id,round:0,total:10,cur:null,left:0,locked:false};
- G.chat=(u,m)=>{feed(chatLine(u,m)+(leader()&&G.cur&&!G.locked&&isRight(G.cur,m)?' <span class="ok">✓ صح</span>':''));if(!leader()&&G.cur&&!G.locked&&isRight(G.cur,m))award(u)};
+function startQuiz(id,mode){
+ const names=roster();
+ if(!mode){
+  if(S.mode==='stream'||names.length<2){runQuiz(id,'race');return}
+  const g=GAMES.find(x=>x.id===id),def=S.qmode||'turns';
+  arena().innerHTML=`<div class="disp" style="font-size:34px">كيف تلعبون؟</div><p class="meta">${esc(g.t)} · ${ar(names.length)} لاعبين</p>
+   <div class="qmodes"><button data-qm="turns" class="${def==='turns'?'on':''}"><b>👤 كل واحد له سؤال</b><span>بالدور: السؤال لشخص واحد، وما ينحسب إلا جوابه. ٣ أسئلة لكل لاعب.</span></button>
+   <button data-qm="race" class="${def==='race'?'on':''}"><b>⚡ الكل يتسابق</b><span>السؤال للكل، وأسرع واحد يجاوب صح ياخذ النقطة. ١٠ أسئلة.</span></button></div>`;
+  arena().onclick=e=>{const b=e.target.closest('[data-qm]');if(!b)return;S.qmode=b.dataset.qm;save();arena().onclick=null;runQuiz(id,b.dataset.qm)};
+  pub({kind:'info',title:g.t,text:'المضيف يختار طريقة اللعب…'});return;
+ }
+ runQuiz(id,mode);
+}
+function runQuiz(id,mode){
+ const order=mode==='turns'?shuffle(roster()):[];
+ G={id,mode,order,round:0,total:mode==='turns'?Math.min(30,order.length*3):10,cur:null,left:0,locked:false};
+ G.chat=(u,m)=>{
+  const ok=G.cur&&!G.locked&&isRight(G.cur,m);
+  if(G.mode==='turns'&&u!==G.who){feed(chatLine(u,m)+(ok?' <span class="meta">(مو دوره)</span>':''));return}
+  feed(chatLine(u,m)+(leader()&&ok?' <span class="ok">✓ صح</span>':G.mode==='turns'&&G.cur&&!G.locked&&!ok?' <span class="meta">✗</span>':''));
+  if(!leader()&&ok)award(u)};
  nextQ();
 }
 function nextQ(){
  if(!G)return;clearInterval(timer);
- if(G.round>=G.total){pub({kind:'info',title:'خلصت الجولة!',text:'شوفوا الشاشة للنقاط'});clearChat();arena().innerHTML=`<div class="big win">خلصت الجولة!</div><p class="meta">شوف لوحة النقاط تحت، أو العب جولة ثانية.</p><button class="b-hot" id="again">جولة ثانية</button>`;$('again').onclick=()=>startQuiz(G.id);return}
+ if(G.round>=G.total){pub({kind:'info',title:'خلصت الجولة!',text:'شوفوا الشاشة للنقاط'});clearChat();arena().innerHTML=`<div class="big win">خلصت الجولة!</div><p class="meta">شوف لوحة النقاط تحت، أو العب جولة ثانية.</p><button class="b-hot" id="again">جولة ثانية</button>`;$('again').onclick=()=>runQuiz(G.id,G.mode);return}
  G.round++;G.cur=genQ(G.id);G.T=leader()?35:20;G.left=G.T;G.locked=false;const names=roster();
- const pb=(S.mode==='friends'||leader())?`<p class="meta">${leader()?'أنت الليدر: اسمع واقرأ الأجوبة، واضغط على اللي جاوب صح':'مين جاوب صح أول؟'}</p><div class="pbtns">${names.map((p,i)=>`<button data-p="${i}">${esc(p)}</button>`).join('')}</div>`:`<p class="meta">${S.mode==='online'?'جاوبوا من جوالاتكم':'اكتبوا الجواب في الشات'}</p>`;
- arena().innerHTML=`<p class="meta">سؤال ${ar(G.round)} من ${ar(G.total)} · ${G.cur.hint}</p><div class="big" dir="${G.id==='math'?'ltr':'rtl'}" style="${G.cur.q.length>14?'font-size:clamp(30px,6vw,56px)':''}">${esc(G.cur.q)}</div><div class="bar"><i id="tb"></i></div><div id="res" class="meta" style="min-height:28px"></div>${pb}<div class="pbtns"><button class="b-ghost" id="skip">اكشف الجواب</button></div>`;
+ const turns=G.mode==='turns';G.who=turns?G.order[(G.round-1)%G.order.length]:null;
+ const manual=S.mode==='friends'||leader();
+ const pb=turns?(manual?`<p class="meta">${leader()?'أنت الليدر: اسمع جوابه وقرر':'جاوب صح؟'}</p><div class="pbtns"><button class="b-mint" id="qOk">✓ صح</button><button class="b-hot" id="qNo">✗ غلط</button></div>`:`<p class="meta">${esc(G.who)} يجاوب من جواله، كتابة أو بصوته</p>`)
+  :manual?`<p class="meta">${leader()?'أنت الليدر: اسمع واقرأ الأجوبة، واضغط على اللي جاوب صح':'مين جاوب صح أول؟'}</p><div class="pbtns">${names.map((p,i)=>`<button data-p="${i}">${esc(p)}</button>`).join('')}</div>`:`<p class="meta">${S.mode==='online'?'جاوبوا من جوالاتكم':'اكتبوا الجواب في الشات'}</p>`;
+ arena().innerHTML=`<p class="meta">سؤال ${ar(G.round)} من ${ar(G.total)} · ${G.cur.hint}</p>${turns?`<div class="disp" style="font-size:30px">السؤال لـ <span class="win">${esc(G.who)}</span></div>`:''}<div class="big" dir="${G.id==='math'?'ltr':'rtl'}" style="${G.cur.q.length>14?'font-size:clamp(30px,6vw,56px)':''}">${esc(G.cur.q)}</div><div class="bar"><i id="tb"></i></div><div id="res" class="meta" style="min-height:28px"></div>${pb}<div class="pbtns"><button class="b-ghost" id="skip">اكشف الجواب</button></div>`;
  arena().querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>award(names[b.dataset.p]));
+ if($('qOk'))$('qOk').onclick=()=>award(G.who);if($('qNo'))$('qNo').onclick=()=>reveal(null,'غلط');
  $('skip').onclick=()=>reveal(null);
- pub({kind:'text',q:G.cur.q,hint:G.cur.hint+(leader()?' · جاوب كتابة أو بصوتك':''),ltr:G.id==='math'});pubLog('');
+ pub({kind:'text',q:G.cur.q,hint:G.cur.hint+(leader()?' · جاوب كتابة أو بصوتك':''),ltr:G.id==='math',who:G.who});pubLog(turns?`السؤال لـ ${G.who}`:'');
  timer=setInterval(()=>{G.left--;$('tb').style.width=(G.left/G.T*100)+'%';if(G.left<=0)reveal(null)},1000);
 }
 function award(name){if(!G||G.locked)return;addPoint(name);feed(`✓ ${esc(name)} جاب الجواب`,'ok');reveal(name)}
-function reveal(name){
+function reveal(name,why){
  if(!G||G.locked)return;G.locked=true;clearInterval(timer);
- $('res').innerHTML=name?`<span class="win">${esc(name)} +١</span> · الجواب: <b>${esc(G.cur.show)}</b>`:`انتهى الوقت · الجواب: <b>${esc(G.cur.show)}</b>`;
+ $('res').innerHTML=name?`<span class="win">${esc(name)} +١</span> · الجواب: <b>${esc(G.cur.show)}</b>`:`${why||'انتهى الوقت'} · الجواب: <b>${esc(G.cur.show)}</b>`;
  pubLog(name?`${name} جابها: ${G.cur.show}`:`الجواب: ${G.cur.show}`);{const g=G;setTimeout(()=>{if(G===g)nextQ()},2600)}
 }
 
@@ -1388,11 +1411,11 @@ function phoneView(v){
  const V=$('phView');
  if(v.kind==='text'||v.kind==='number'){
   const num=v.kind==='number';
-  V.innerHTML=`<p class="meta">${esc(v.hint||'')}</p><div class="big" dir="${v.ltr?'ltr':'rtl'}" style="${String(v.q).length>14?'font-size:clamp(26px,7vw,40px)':''}">${esc(v.q||'')}</div><p class="meta">${num?'اكتب رقمك تحت أو قوله':'اكتب جوابك تحت أو قوله'}${auto?' · 🎧 أسمعك الحين':' · اضغط 🎙 أو شغّل 🎧'}</p>`;
+  V.innerHTML=`${v.who?(v.who===P.name?'<div class="disp win" style="font-size:30px">سؤالك! جاوب 👇</div>':`<div class="disp" style="font-size:24px">السؤال لـ ${esc(v.who)}</div>`):''}<p class="meta">${esc(v.hint||'')}</p><div class="big" dir="${v.ltr?'ltr':'rtl'}" style="${String(v.q).length>14?'font-size:clamp(26px,7vw,40px)':''}">${esc(v.q||'')}</div><p class="meta">${num?'اكتب رقمك تحت أو قوله':'اكتب جوابك تحت أو قوله'}${auto?' · 🎧 أسمعك الحين':' · اضغط 🎙 أو شغّل 🎧'}</p>`;
   $('phCI').inputMode=num?'numeric':'text';$('phCI').placeholder=num?'رقمك':'جوابك';
   return;
  }
- $('phone').classList.toggle('game',['ludo','xo','pool','bowl'].includes(v.kind));if(P){P.qOpen=v.kind==='text'||v.kind==='number';if(P.qOpen)autoStart();else autoStop()}$('phCI').inputMode='text';$('phCI').placeholder='اكتب جوابك أو رسالتك';
+ $('phone').classList.toggle('game',['ludo','xo','pool','bowl'].includes(v.kind));if(P){P.qOpen=(v.kind==='text'||v.kind==='number')&&(!v.who||v.who===P.name);if(P.qOpen)autoStart();else autoStop()}$('phCI').inputMode='text';$('phCI').placeholder='اكتب جوابك أو رسالتك';
  if(v.kind==='boxes'){
   const my=v.turn===P.name;
   V.innerHTML=`<p class="meta">باقي ${ar(v.left)} لاعبين</p><div class="disp" style="font-size:30px">${my?'دورك! اختر صندوق':'الدور على: '+esc(v.turn)}</div>
