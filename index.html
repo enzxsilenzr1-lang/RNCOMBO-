@@ -1293,12 +1293,12 @@ async function peerClient(code){
  return api(core,m=>{try{c.send(m)}catch(e){}},{kind:'peer',dropOnLeave:p=>{try{c.send({o:'drop',p})}catch(e){}},close:()=>{end();setTimeout(()=>{try{peer.destroy()}catch(e){}},400)},ice:()=>peerIce(peer)});
 }
 /* MQTT relay: works on any network (plain secure WebSocket), no account needed */
-const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const BROKERS=[['wss://public.cloud.shiftr.io',{username:'public',password:'public'}],['wss://mqtt.eclipseprojects.io/mqtt',{}],['wss://broker.emqx.io:8084/mqtt',{}],['wss://broker.hivemq.com:8884/mqtt',{}]];
 const MQT=code=>'rncombo/v2/'+code;
 async function mqConnect(){
- for(const u of BROKERS){
-  try{return await new Promise((ok,no)=>{const cl=mqtt.connect(u,{connectTimeout:6000,reconnectPeriod:2500,clean:true,keepalive:30,clientId:'rn'+Math.random().toString(16).slice(2,12)});
-   const t=setTimeout(()=>{try{cl.end(true)}catch(e){}no()},7000);cl.once('connect',()=>{clearTimeout(t);ok(cl)});cl.on('error',()=>{})})}catch(e){}
+ for(const[u,auth]of BROKERS){
+  try{return await new Promise((ok,no)=>{const cl=mqtt.connect(u,{...auth,connectTimeout:5000,reconnectPeriod:2500,clean:true,keepalive:30,clientId:'rn'+Math.random().toString(16).slice(2,12)});
+   const t=setTimeout(()=>{try{cl.end(true)}catch(e){}no()},5500);cl.once('connect',()=>{clearTimeout(t);ok(cl)});cl.on('error',()=>{})})}catch(e){}
  }
  throw{type:'nobroker'};
 }
