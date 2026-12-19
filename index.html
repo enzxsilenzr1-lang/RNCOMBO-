@@ -229,7 +229,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 .ph-chat{border-top:1px solid var(--line);background:var(--bg2);padding:8px 12px;width:100%}
 #phMsgs{max-height:24vh;overflow:auto;font-size:15px;display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
 #phMsgs div{padding:2px 0}#phMsgs .me{color:var(--mint)}#phMsgs .sys{color:var(--mute);font-size:13px}
-#phCF{display:flex;gap:6px}#phCF input{flex:1;font-size:17px}#phMic{min-width:48px;padding:0 10px;font-size:20px}#phMic.rec{background:#ffb4a2;animation:pl 1s infinite}
+#phCF{display:flex;gap:6px}#phCF input{flex:1;font-size:17px}#phMic,#phAuto{min-width:46px;padding:0 8px;font-size:20px}#phAuto[aria-pressed=true]{background:var(--mint);color:#2a0807;border-color:var(--mint);animation:pl 1.4s infinite}#phMic.rec{background:#ffb4a2;animation:pl 1s infinite}
 @keyframes pl{50%{opacity:.6}}
 .reveal{background:var(--card);border-radius:22px;padding:26px 18px;width:100%}
 </style>
@@ -244,7 +244,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
   <div class="ph-top"><b dir="ltr">RN</b><span id="phMe"></span><span class="note" style="margin:0">نقاطك: <b id="phScore" style="font:700 18px Tajawal">٠</b></span><button class="b-ghost" id="phLeave" style="min-height:38px;padding:2px 12px">اطلع</button></div>
   <div class="ph-main"><div id="phView"></div><div class="ph-log" id="phLog"></div></div>
   <div class="ph-chat"><div id="phMsgs" aria-live="polite"></div>
-    <form id="phCF"><button type="button" class="b-mint" id="phMic" aria-label="جاوب بصوتك">🎙</button><input id="phCI" maxlength="80" placeholder="اكتب جوابك أو رسالتك" autocomplete="off" aria-label="جوابك أو رسالتك"><button class="b-hot">أرسل</button></form>
+    <form id="phCF"><button type="button" class="b-ghost" id="phAuto" aria-pressed="false" aria-label="سماع تلقائي" title="سماع تلقائي">🎧</button><button type="button" class="b-mint" id="phMic" aria-label="جاوب بصوتك">🎙</button><input id="phCI" maxlength="80" placeholder="اكتب جوابك أو رسالتك" autocomplete="off" aria-label="جوابك أو رسالتك"><button class="b-hot">أرسل</button></form>
     <p class="note" id="phMicNote" style="margin:4px 0 0;min-height:18px"></p></div>
 </div>
 <style>
@@ -284,7 +284,14 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],
 let S={judge:'auto',mode:'friends',players:['نوره','فهد','سلطان','ريم'],scores:{},channel:''};
 const leader=()=>S.mode!=='friends'&&S.judge==='leader';
 const sq=x=>norm(x).replace(/^ال/,'').replace(/ /g,'');
-const isRight=(cur,m)=>!!cur&&cur.a.some(x=>sq(x)===sq(m));
+const lev=(a,b)=>{if(Math.abs(a.length-b.length)>2)return 9;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]};
+const toks=m=>norm(m).replace(/[؟?!.,،:؛"'«»()\-]/g,' ').split(' ').filter(Boolean);
+const isRight=(cur,m)=>{if(!cur)return false;const M=sq(m),W=toks(m),nums=W.filter(w=>/^\d+$/.test(w));
+ return cur.a.some(x=>{const X=sq(x);if(!X)return false;if(X===M)return true;
+  if(/^\d+$/.test(X))return nums.includes(X);
+  const tol=X.length>=8?2:X.length>=4?1:0;if(tol&&lev(X,M)<=tol)return true;
+  const n=toks(x).length||1;for(let i=0;i+n<=W.length;i++){const seg=W.slice(i,i+n).join('').replace(/^ال/,'');if(seg===X||(tol&&lev(seg,X)<=tol))return true}
+  return false})};
 const chatLine=(u,m)=>`<b>${esc(u)}</b>: ${esc(m)}`+(S.mode!=='friends'?`<button class="pt" data-n="${esc(u)}" aria-label="أعط ${esc(u)} نقطة">+١</button>`:'');
 let SEL=null;const isBot=n=>String(n).startsWith('🤖');
 const players=()=>SEL||roster();
@@ -396,8 +403,12 @@ function openGame(id){
 }
 $('stClose').onclick=()=>{stop();SEL=null;pub({kind:'wait'});$('stage').classList.add('hide');document.body.style.overflow=''};
 function onChat(user,msg){
- const open=!$('stage').classList.contains('hide');
- if(S.mode==='online'&&!/^(box|ludo|xo|pool|bowl|bara):/.test(msg))chatPush(user,msg,open&&G&&G.cur&&!G.locked&&isRight(G.cur,msg));
+ const open=!$('stage').classList.contains('hide');let voice=false;
+ const vm=/^v:([fi]):([\s\S]*)$/.exec(msg);
+ if(vm){const fin=vm[1]==='f',alts=vm[2].split('|').map(x=>x.trim()).filter(Boolean).slice(0,4);if(!alts.length)return;
+  const cur=open&&G&&G.cur&&!G.locked&&!leader()?G.cur:null,hit=cur&&alts.find(a=>isRight(cur,a));
+  if(hit)msg=hit;else if(fin)msg=alts[0];else return;voice=true;}
+ if(S.mode==='online'&&!/^(box|ludo|xo|pool|bowl|bara):/.test(msg))chatPush(user,(voice?'🎙 ':'')+msg,open&&G&&G.cur&&!G.locked&&isRight(G.cur,msg));
  if(open&&G&&G.chat)G.chat(user,msg);
  else if(!$('stage').classList.contains('hide'))feed(`<b>${esc(user)}</b>: ${esc(msg)}`);
 }
@@ -1345,29 +1356,43 @@ function phChat(list){
  if(near)el.scrollTop=el.scrollHeight;
 }
 $('phCF').onsubmit=e=>{e.preventDefault();const t=$('phCI').value.trim();if(!t)return;send(t);$('phCI').value='';$('phCI').focus()};
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
-if(!SR){$('phMic').classList.add('hide')}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,auto=false,arec=null,aLast='',aT=0;
+if(!SR){$('phMic').classList.add('hide');$('phAuto').classList.add('hide')}
+const altsOf=r=>[...r].map(a=>a.transcript.trim()).filter(Boolean).slice(0,3).join('|').slice(0,200);
+function autoStart(){
+ if(!SR||!auto||arec||!P||!P.qOpen)return;
+ arec=new SR();arec.lang='ar-SA';arec.continuous=true;arec.interimResults=true;arec.maxAlternatives=3;
+ arec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i],a=altsOf(r);if(!a)continue;const now=Date.now();
+  if(r.isFinal){send('v:f:'+a);aLast='';$('phMicNote').textContent='سمعتك: '+a.split('|')[0]}
+  else if(a!==aLast&&now-aT>350){aLast=a;aT=now;send('v:i:'+a);$('phMicNote').textContent='🎧 '+a.split('|')[0]}}};
+ arec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){auto=false;renderAuto();$('phMicNote').textContent='اسمح للموقع يستخدم المايك من إعدادات المتصفح'}};
+ arec.onend=()=>{arec=null;if(auto&&P&&P.qOpen)setTimeout(autoStart,250)};
+ try{arec.start()}catch(e){arec=null}
+}
+function autoStop(){if(arec){const r=arec;arec=null;try{r.onend=null;r.stop()}catch(e){}}}
+function renderAuto(){$('phAuto').setAttribute('aria-pressed',auto);if(!auto)autoStop()}
+$('phAuto').onclick=()=>{auto=!auto;renderAuto();$('phMicNote').textContent=auto?'🎧 السماع التلقائي شغّال: قل الجواب أول ما يطلع السؤال':'';if(auto)autoStart()};
 $('phMic').onclick=()=>{
- if(!SR)return;if(rec){try{rec.stop()}catch(e){}return}
+ if(!SR)return;if(rec){try{rec.stop()}catch(e){}return}autoStop();
  rec=new SR();rec.lang='ar-SA';rec.interimResults=false;rec.maxAlternatives=1;
  $('phMic').classList.add('rec');$('phMicNote').textContent='تكلّم الحين…';
- rec.onresult=e=>{const t=(e.results[0]&&e.results[0][0]&&e.results[0][0].transcript||'').trim();if(t){send(t);$('phMicNote').textContent='قلت: '+t}};
+ rec.maxAlternatives=3;rec.onresult=e=>{const a=e.results[0]?altsOf(e.results[0]):'';if(a){send('v:f:'+a);$('phMicNote').textContent='قلت: '+a.split('|')[0]}};
  rec.onerror=e=>{$('phMicNote').textContent=e.error==='not-allowed'?'اسمح للموقع يستخدم المايك':'ما سمعتك، جرّب مرة ثانية'};
  rec.onend=()=>{rec=null;$('phMic').classList.remove('rec');setTimeout(()=>{if(!rec&&/^تكلّم/.test($('phMicNote').textContent))$('phMicNote').textContent=''},300)};
  try{rec.start()}catch(e){rec=null;$('phMic').classList.remove('rec')}
 };
 function phoneEnd(){if(!P)return;$('phView').innerHTML='<div class="big" style="font-size:36px">انتهت الغرفة</div><p class="meta">المضيف سكّر الغرفة.</p>';}
-function phoneLeave(){voiceLeave();if(P){P.offs.forEach(f=>f());NET.remove(`rooms/${P.code}/players/${P.pid}`);NET.close();P=null}$('phone').classList.add('hide');document.body.style.overflow='';renderVoice()}
+function phoneLeave(){voiceLeave();auto=false;autoStop();if(P){P.offs.forEach(f=>f());NET.remove(`rooms/${P.code}/players/${P.pid}`);NET.close();P=null}$('phone').classList.add('hide');document.body.style.overflow='';renderVoice()}
 $('phLeave').onclick=phoneLeave;
 function phoneView(v){
  const V=$('phView');
  if(v.kind==='text'||v.kind==='number'){
   const num=v.kind==='number';
-  V.innerHTML=`<p class="meta">${esc(v.hint||'')}</p><div class="big" dir="${v.ltr?'ltr':'rtl'}" style="${String(v.q).length>14?'font-size:clamp(26px,7vw,40px)':''}">${esc(v.q||'')}</div><p class="meta">${num?'اكتب رقمك تحت أو قوله بالمايك 🎙':'اكتب جوابك تحت أو قوله بالمايك 🎙'}</p>`;
+  V.innerHTML=`<p class="meta">${esc(v.hint||'')}</p><div class="big" dir="${v.ltr?'ltr':'rtl'}" style="${String(v.q).length>14?'font-size:clamp(26px,7vw,40px)':''}">${esc(v.q||'')}</div><p class="meta">${num?'اكتب رقمك تحت أو قوله':'اكتب جوابك تحت أو قوله'}${auto?' · 🎧 أسمعك الحين':' · اضغط 🎙 أو شغّل 🎧'}</p>`;
   $('phCI').inputMode=num?'numeric':'text';$('phCI').placeholder=num?'رقمك':'جوابك';
   return;
  }
- $('phone').classList.toggle('game',['ludo','xo','pool','bowl'].includes(v.kind));$('phCI').inputMode='text';$('phCI').placeholder='اكتب جوابك أو رسالتك';
+ $('phone').classList.toggle('game',['ludo','xo','pool','bowl'].includes(v.kind));if(P){P.qOpen=v.kind==='text'||v.kind==='number';if(P.qOpen)autoStart();else autoStop()}$('phCI').inputMode='text';$('phCI').placeholder='اكتب جوابك أو رسالتك';
  if(v.kind==='boxes'){
   const my=v.turn===P.name;
   V.innerHTML=`<p class="meta">باقي ${ar(v.left)} لاعبين</p><div class="disp" style="font-size:30px">${my?'دورك! اختر صندوق':'الدور على: '+esc(v.turn)}</div>
