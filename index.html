@@ -1292,6 +1292,50 @@ async function peerClient(code){
  c.on('close',end);c.on('error',end);
  return api(core,m=>{try{c.send(m)}catch(e){}},{kind:'peer',dropOnLeave:p=>{try{c.send({o:'drop',p})}catch(e){}},close:()=>{end();setTimeout(()=>{try{peer.destroy()}catch(e){}},400)},ice:()=>peerIce(peer)});
 }
+/* MQTT relay: works on any network (plain secure WebSocket), no account needed */
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const MQT=code=>'rncombo/v2/'+code;
+async function mqConnect(){
+ for(const u of BROKERS){
+  try{return await new Promise((ok,no)=>{const cl=mqtt.connect(u,{connectTimeout:6000,reconnectPeriod:2500,clean:true,keepalive:30,clientId:'rn'+Math.random().toString(16).slice(2,12)});
+   const t=setTimeout(()=>{try{cl.end(true)}catch(e){}no()},7000);cl.once('connect',()=>{clearTimeout(t);ok(cl)});cl.on('error',()=>{})})}catch(e){}
+ }
+ throw{type:'nobroker'};
+}
+const pj=b=>{try{return JSON.parse(typeof b==='string'?b:new TextDecoder().decode(b))}catch(e){return null}};
+async function mqHost(code){
+ const cl=await mqConnect(),core=treeCore(),room='rooms/'+code+'/',okp=['players/','in/','voice/','sig/'],seen={},T=MQT(code);
+ const pubH=m=>cl.publish(T+'/h',JSON.stringify(m));
+ const write=m=>{core.apply(m);pubH(m)};
+ const bye=cid=>{const x=seen[cid];if(!x)return;delete seen[cid];x.drops.forEach(p=>write({o:'set',p,v:null}))};
+ cl.on('message',(tp,buf)=>{const m=pj(buf);if(!m||typeof m!=='object')return;const cid=String(m.cid||'').slice(0,20);if(!cid)return;
+  const me=seen[cid]||(seen[cid]={drops:[],t:Date.now()});me.t=Date.now();
+  if(m.o==='hello'){pubH({o:'snap',to:cid,v:core.tree});return}
+  if(m.o==='hb')return;if(m.o==='bye'){bye(cid);return}
+  if(typeof m.p!=='string'||!m.p.startsWith(room)||!okp.some(x=>m.p.startsWith(room+x))||m.p.includes('..'))return;
+  if(m.o==='drop'){if(me.drops.length<20)me.drops.push(m.p);return}
+  if(m.o==='set'||m.o==='upd')write({o:m.o,p:m.p,v:m.v})});
+ await new Promise(r=>cl.subscribe(T+'/c',{qos:0},()=>r()));
+ const hb=setInterval(()=>{const now=Date.now();for(const k in seen)if(now-seen[k].t>35000)bye(k)},5000);
+ return api(core,write,{kind:'mqtt',close:()=>{clearInterval(hb);pubH({o:'end'});setTimeout(()=>{try{cl.end()}catch(e){}},400)}});
+}
+async function mqClient(code){
+ const cl=await mqConnect(),core=treeCore(),cid=Math.random().toString(36).slice(2,12),T=MQT(code);let closed=false;
+ const send=m=>{try{cl.publish(T+'/c',JSON.stringify({...m,cid}))}catch(e){}};
+ const end=()=>{if(closed)return;closed=true;clearInterval(hb);core.tree={};core.fire(null)};
+ let hb=null;
+ await new Promise((ok,no)=>{
+  const t=setTimeout(()=>no({type:'timeout'}),9000);
+  cl.on('message',(tp,buf)=>{const m=pj(buf);if(!m||typeof m!=='object')return;
+   if(m.o==='snap'){if(m.to!==cid)return;core.tree=m.v||{};core.fire(null);clearTimeout(t);ok()}
+   else if(m.o==='end')end();
+   else if(m.o==='set'||m.o==='upd')core.apply(m)});
+  cl.subscribe(T+'/h',{qos:0},()=>{send({o:'hello'});setTimeout(()=>send({o:'hello'}),2500);setTimeout(()=>send({o:'hello'}),5500)});
+ }).catch(e=>{try{cl.end(true)}catch(x){}throw e});
+ hb=setInterval(()=>send({o:'hb'}),10000);
+ addEventListener('pagehide',()=>send({o:'bye'}));
+ return api(core,m=>send(m),{kind:'mqtt',dropOnLeave:p=>send({o:'drop',p}),close:()=>{send({o:'bye'});end();setTimeout(()=>{try{cl.end()}catch(e){}},400)}});
+}
 let NETKIND='local';
 const netReady=(async()=>{
  if(window.RN_FIREBASE){
@@ -1301,8 +1345,9 @@ const netReady=(async()=>{
   if(window.firebase){NET=makeNet();NETKIND='firebase'}
  }
  if(NETKIND==='local'){
+  if(!window.mqtt)for(const u of['https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js','https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js']){try{await loadJS(u);break}catch(e){}}
   if(!window.Peer)for(const u of['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js']){try{await loadJS(u);break}catch(e){}}
-  if(window.Peer)NETKIND='peer';else NET=makeNet();
+  if(window.mqtt)NETKIND='mqtt';else if(window.Peer)NETKIND='peer';else NET=makeNet();
  }
  return NETKIND;
 })();
@@ -1315,8 +1360,9 @@ function pushScores(){if(R&&NET)NET.set(`rooms/${R.code}/scores`,S.scores)}
 async function createRoom(){
  await netReady;$('mkRoom').disabled=true;$('netNote').textContent='جاري إنشاء الغرفة…';
  const gen=()=>Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[rnd(24)]).join('');let code=gen();
- if(NETKIND==='peer'){
-  for(let i=0;i<4;i++){try{NET=await peerHost(code);break}catch(e){NET=null;if(e&&e.type==='unavailable-id'){code=gen();continue}break}}
+ if(NETKIND==='mqtt'||NETKIND==='peer'){NET=null;
+  if(NETKIND==='mqtt'){try{NET=await mqHost(code)}catch(e){NET=null}}
+  if(!NET&&window.Peer)for(let i=0;i<4;i++){try{NET=await peerHost(code);break}catch(e){NET=null;if(e&&e.type==='unavailable-id'){code=gen();continue}break}}
   if(!NET){NET=makeNet();$('netNote').textContent=demoNote}else $('netNote').textContent='';
  }else $('netNote').textContent=NET.kind==='local'?demoNote:'';
  $('mkRoom').disabled=false;
@@ -1353,11 +1399,13 @@ $('joinF').onsubmit=async e=>{
  await netReady;
  const btn=$('joinF').querySelector('.b-hot');btn.disabled=true;btn.textContent='جاري الدخول…';
  let meta=null;
- if(NETKIND==='peer'){try{NET=await peerClient(code);meta=await NET.get(`rooms/${code}/meta`)}catch(e){NET=null}
+ if(NETKIND==='mqtt'||NETKIND==='peer'){NET=null;
+  if(NETKIND==='mqtt'){try{NET=await mqClient(code);meta=await NET.get(`rooms/${code}/meta`)}catch(e){NET=null}}
+  if(!NET&&window.Peer){try{NET=await peerClient(code);meta=await NET.get(`rooms/${code}/meta`)}catch(e){NET=null}}
   if(!NET){NET=makeNet();meta=await NET.get(`rooms/${code}/meta`)}}
  else meta=await NET.get(`rooms/${code}/meta`);
  btn.disabled=false;btn.textContent='ادخل';
- if(!meta){$('jErr').textContent=NETKIND==='peer'&&NET.kind!=='local'?'ما لقينا غرفة بهالرمز':'ما لقينا غرفة بهالرمز. تأكد إن المضيف فاتح الغرفة.';return}
+ if(!meta){$('jErr').textContent=NET.kind!=='local'?'ما لقينا غرفة بهالرمز':'ما لقينا غرفة بهالرمز. تأكد إن المضيف فاتح الغرفة.';return}
  let pid;try{pid=sessionStorage.getItem('rn-pid')}catch(e){}
  if(!pid){pid=Math.random().toString(36).slice(2,10);try{sessionStorage.setItem('rn-pid',pid)}catch(e){}}
  const ps=await NET.get(`rooms/${code}/players`)||{};let nm=name,i=2;
