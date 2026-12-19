@@ -395,6 +395,7 @@ $('twForm').onsubmit=e=>{e.preventDefault();connectTwitch($('twCh').value)};
 
 /* ---------- stage ---------- */
 let G=null,timer=null;
+Object.defineProperty(window,"__rnG",{get:()=>G});
 const arena=()=>$('arena');
 function feed(html,cls){const f=$('feed');const d=document.createElement('div');if(cls)d.className=cls;d.innerHTML=html;f.prepend(d);while(f.children.length>60)f.lastChild.remove()}
 function stop(){clearInterval(timer);timer=null;G=null}
@@ -523,13 +524,18 @@ function pickBox(i){
  G.st[i]='ok';b.textContent='✓';feed(`${esc(who)} نجا`);G.turn++;$('bTurn').textContent=G.alive[G.turn];pubBoxes();pubLog(`${who} نجا ✓`);
 }
 
+/* secrets: per-round id, resent a few times, re-sent on request */
+function sendSecrets(map){const rid=Date.now().toString(36)+rnd(1e6).toString(36);R.sec={};
+ for(const[pid,v]of Object.entries(map))R.sec[pid]=Object.assign({},v,{rid,n:Date.now()});
+ const g=G,code=R.code,push=()=>{if(R&&R.code===code&&G===g)for(const[pid,v]of Object.entries(R.sec))NET.set(`rooms/${code}/secret/${pid}`,v)};
+ push();[1200,3500,7000].forEach(t=>setTimeout(push,t));return rid}
 /* spy */
 function startSpy(){
  if(needFriends(3))return;
  const names=players(),[cat,list]=SPY[rnd(SPY.length)];G={cat,word:list[rnd(list.length)],names,spy:rnd(names.length),i:0};
  if(S.mode==='online'){
-  R.players.forEach(p=>NET.set(`rooms/${R.code}/secret/${p.pid}`,{cat,spy:p.name===names[G.spy],w:p.name===names[G.spy]?'':G.word,n:Date.now()}));
-  pub({kind:'spy',cat});
+  const m={};R.players.forEach(p=>{const sp=p.name===names[G.spy];m[p.pid]={cat,spy:sp,w:sp?'':G.word,inG:names.includes(p.name)}});
+  const rid=sendSecrets(m);pub({kind:'spy',cat,rid});
   arena().innerHTML=`<p class="meta">الفئة: ${esc(cat)}</p><div class="disp" style="font-size:36px">كل واحد يشوف كلمته في جواله</div><button class="b-hot" id="go">الكل شاف؟ ابدأوا</button>`;
   $('go').onclick=spyPlay;return;
  }
@@ -1003,7 +1009,7 @@ function startBara(){
   else if(k==='next'){O.pi++;if(O.pi>=O.pairs.length){O.phase='vote'}baraRender()}else if(k==='vote'){O.phase='vote';baraRender()}
   else if(k==='count')baraCount();else if(k.startsWith('acc:'))baraAccuse(+k.slice(4));else if(k.startsWith('g:'))baraGuess(+k.slice(2));else if(k==='again')startBara()};
  if(S.mode==='online'){
-  R.players.forEach(p=>{const i=names.indexOf(p.name);NET.set(`rooms/${R.code}/secret/${p.pid}`,{cat,out:i===out,w:i===out?'':w,n:Date.now()})});
+  const m={};R.players.forEach(p=>{const i=names.indexOf(p.name);m[p.pid]={cat,out:i===out,w:i===out?'':w,inG:i>=0}});G.O.rid=sendSecrets(m);
  }
  baraRender();
 }
@@ -1037,7 +1043,7 @@ function baraRender(){
   h=`<p class="meta">السالفة كانت: <b>${esc(O.w)}</b> · واللي برا السالفة: <b>${esc(O.names[O.out])}</b></p><div class="disp" style="font-size:28px">${esc(O.res||'')}</div>${online&&nv?`<p class="meta">التصويت: ${O.names.map((n,i)=>`${esc(n)} ${ar(Object.values(O.votes).filter(t=>t===i).length)}`).join(' · ')}</p>`:''}<button class="b-hot" data-b="again">جولة ثانية</button>`;
  }
  arena().innerHTML=h;
- pub({kind:'bara',ph:O.phase,cat:O.cat,names:O.names,pair:O.phase==='ask'?O.pairs[O.pi]:null,voted:Object.keys(O.votes),guesser:O.phase==='guess'?O.names[O.out]:null,opts:O.phase==='guess'?O.opts:null,res:O.phase==='done'?O.res:null,w:O.phase==='done'?O.w:null,out:O.phase==='done'?O.names[O.out]:null});
+ pub({kind:'bara',rid:O.rid,ph:O.phase,cat:O.cat,names:O.names,pair:O.phase==='ask'?O.pairs[O.pi]:null,voted:Object.keys(O.votes),guesser:O.phase==='guess'?O.names[O.out]:null,opts:O.phase==='guess'?O.opts:null,res:O.phase==='done'?O.res:null,w:O.phase==='done'?O.w:null,out:O.phase==='done'?O.names[O.out]:null});
 }
 
 /* ================= physics (pool & bowling) ================= */
@@ -1373,7 +1379,7 @@ async function createRoom(){
  R={code,players:[],seen:{},offs:[],chat:[]};
  await NET.set('rooms/'+code,{meta:{at:Date.now()},view:{kind:'wait',id:'0'},scores:S.scores});
  R.offs.push(NET.on(`rooms/${code}/players`,v=>{R.players=Object.entries(v||{}).map(([pid,p])=>({pid,name:String((p&&p.name)||'').slice(0,16)})).filter(p=>p.name);renderRoom()}));
- R.offs.push(NET.on(`rooms/${code}/in`,v=>{for(const[pid,x]of Object.entries(v||{})){if(!x||R.seen[pid]===x.k)continue;R.seen[pid]=x.k;const p=R.players.find(q=>q.pid===pid);if(p)onChat(p.name,String(x.v).slice(0,60))}}));
+ R.offs.push(NET.on(`rooms/${code}/in`,v=>{for(const[pid,x]of Object.entries(v||{})){if(!x||R.seen[pid]===x.k)continue;R.seen[pid]=x.k;if(x.v==='sec?'){if(R.sec&&R.sec[pid])NET.set(`rooms/${R.code}/secret/${pid}`,R.sec[pid]);continue}const p=R.players.find(q=>q.pid===pid);if(p)onChat(p.name,String(x.v).slice(0,60))}}));
  renderRoom();renderVoice();renderHostPlay();
 }
 function closeRoom(){if(!R)return;if(P&&P.host)phoneLeave();voiceLeave();R.offs.forEach(f=>f());NET.remove('rooms/'+R.code);NET.close();R=null;renderRoom();renderVoice()}
@@ -1474,6 +1480,11 @@ $('hostPlay').onsubmit=async e=>{e.preventDefault();if(!R||(P&&P.host))return;co
  const pid='h'+Math.random().toString(36).slice(2,9);await NET.set(`rooms/${R.code}/players/${pid}`,{name:nm,at:Date.now()});
  attachPhone(R.code,pid,nm,true);renderHostPlay()};
 $('phLeave').onclick=phoneLeave;
+function mySecret(rid){return new Promise(res=>{if(!P)return res(null);const path=`rooms/${P.code}/secret/${P.pid}`;let off=null,done=false,tries=0;
+ const fin=x=>{if(done)return;done=true;clearInterval(iv);if(off)off();res(x)};
+ const chk=x=>{if(x&&(!rid||x.rid===rid))fin(x)};
+ off=NET.on(path,chk);NET.get(path).then(chk);
+ const iv=setInterval(()=>{tries++;if(tries>12)return fin(null);send('sec?');NET.get(path).then(chk)},800)})}
 function phoneView(v){
  const V=$('phView');
  if(v.kind==='text'||v.kind==='number'){
@@ -1492,9 +1503,9 @@ function phoneView(v){
  }
  if(v.kind==='spy'){
   V.innerHTML=`<p class="meta">الفئة: ${esc(v.cat||'')}</p><div class="reveal" id="spyR"><button class="b-hot" id="spyB">اضغط وشوف كلمتك</button></div><p class="meta">لا تخلي أحد يشوف شاشتك</p>`;
-  $('spyB').onclick=async()=>{const x=await NET.get(`rooms/${P.code}/secret/${P.pid}`);const r=$('spyR');
-   r.innerHTML=!x?'<p class="meta">ما وصلت كلمتك، اطلب من المضيف يعيد</p>':x.spy?'<div class="big" style="font-size:40px">🕵️ أنت الجاسوس</div><p class="meta">ما تعرف الكلمة. افهمها من أسئلتهم.</p>':`<div class="big">${esc(x.w)}</div><p class="meta">لا تقولها! اكشف الجاسوس.</p>`;
-   r.insertAdjacentHTML('beforeend','<button class="b-ghost" id="spyH" style="margin-top:10px">خفّها</button>');$('spyH').onclick=()=>phoneView(v)};
+  $('spyB').onclick=async()=>{const r=$('spyR');r.innerHTML='<p class="meta">لحظة…</p>';const x=await mySecret(v.rid);if(!$('spyR'))return;
+   r.innerHTML=!x?'<p class="meta">ما وصلت كلمتك. اضغط مرة ثانية</p><button class="b-hot" id="spyB2">جرّب مرة ثانية</button>':x.inG===false?'<p class="meta">أنت تتفرج هالجولة</p>':x.spy?'<div class="big" style="font-size:40px">🕵️ أنت الجاسوس</div><p class="meta">ما تعرف الكلمة. افهمها من أسئلتهم.</p>':`<div class="big">${esc(x.w)}</div><p class="meta">لا تقولها! اكشف الجاسوس.</p>`;
+   r.insertAdjacentHTML('beforeend','<button class="b-ghost" id="spyH" style="margin-top:10px">خفّها</button>');$('spyH').onclick=()=>phoneView(v);const b2=$('spyB2');if(b2){$('spyH').remove();b2.onclick=()=>phoneView(v)}};
   return;
  }
  if(v.kind==='ludo'&&v.L){
@@ -1513,8 +1524,8 @@ function phoneView(v){
   else if(v.ph==='guess'){const me=v.guesser===P.name;h=me?`<div class="disp" style="font-size:26px">انكشفت! خمّن السالفة وتفوز</div><div class="pbtns">${v.opts.map((x,i)=>`<button data-g="${i}">${esc(x)}</button>`).join('')}</div>`:`<div class="disp" style="font-size:26px">${esc(v.guesser)} انكشف!</div><p class="meta">ينتظر يخمّن السالفة…</p>`}
   else if(v.ph==='done')h=`<div class="disp" style="font-size:26px">${esc(v.res||'')}</div><p class="meta">السالفة: <b>${esc(v.w||'')}</b> · برا السالفة: <b>${esc(v.out||'')}</b></p>`;
   V.innerHTML=h;
-  const show=async()=>{const x=await NET.get(`rooms/${P.code}/secret/${P.pid}`),r=$('baR');if(!r)return;r.className='reveal';r.innerHTML=!x?'<p class="meta">ما وصلت كلمتك</p>':x.out?`<div class="big" style="font-size:36px">🙈 أنت برا السالفة</div><p class="meta">السالفة عن ${esc(x.cat)}. افهمها من أسئلتهم.</p>`:`<div class="big">${esc(x.w)}</div><p class="meta">لا تقولها!</p>`};
-  const bb=$('baB');if(bb)bb.onclick=show;const bs=$('baS');if(bs)bs.onclick=()=>{bs.remove();show()};
+  const show=async()=>{let r=$('baR');if(!r)return;r.className='reveal';r.innerHTML='<p class="meta">لحظة…</p>';const x=await mySecret(v.rid);r=$('baR');if(!r)return;r.innerHTML=!x?'<p class="meta">ما وصلت كلمتك، اضغط «شوف كلمتي» مرة ثانية</p>':x.inG===false?'<p class="meta">أنت تتفرج هالجولة</p>':x.out?`<div class="big" style="font-size:36px">🙈 أنت برا السالفة</div><p class="meta">السالفة عن ${esc(x.cat)}. افهمها من أسئلتهم.</p>`:`<div class="big">${esc(x.w)}</div><p class="meta">لا تقولها!</p>`};
+  const bb=$('baB');if(bb)bb.onclick=show;const bs=$('baS');if(bs)bs.onclick=show;
   V.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{V.querySelectorAll('[data-v]').forEach(x=>x.disabled=true);b.classList.add('b-mint');send('bara:v:'+b.dataset.v)});
   V.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{V.querySelectorAll('[data-g]').forEach(x=>x.disabled=true);send('bara:g:'+b.dataset.g)});
   return;
