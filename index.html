@@ -98,6 +98,8 @@ nav a.l{color:var(--ink);text-decoration:none;font-weight:700;padding:8px}
         <p class="note">أو افتحوا الرابط: <span id="rLink" dir="ltr" style="word-break:break-all"></span></p>
         <p class="note" style="margin-top:12px"><b id="rCount">٠</b> لاعب داخل الغرفة</p>
         <div class="chips" id="rPlayers"></div>
+        <form class="row" id="hostPlay" style="margin-top:10px"><input id="hpName" maxlength="14" placeholder="اسمك" autocomplete="off" aria-label="اسمك"><button class="b-hot">🎮 ألعب معهم</button></form>
+        <p class="note" id="hpNote" style="margin:4px 0 0">اكتب اسمك عشان تدخل اللعب مثلهم، وتجاوب من نفس جوالك</p>
         <p class="note" style="margin:12px 0 4px">شات الغرفة</p><div id="rChat" style="font-size:15px;max-height:160px;overflow:auto"></div>
         <button class="b-ghost" id="endRoom" style="margin-top:12px">سكّر الغرفة</button>
       </div>
@@ -241,8 +243,10 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
   <p class="err" id="jErr"></p>
   <button class="b-hot">ادخل</button><button type="button" class="b-ghost" id="jCancel">إلغاء</button>
 </form></div>
+<button id="myPh" class="b-hot hide">📱 شاشتي كلاعب</button>
+<style>#myPh{position:fixed;inset-inline-start:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:69;box-shadow:0 6px 22px rgba(0,0,0,.45);min-height:48px;padding:6px 18px;font-weight:800}#myPh.turn{background:var(--mint);color:var(--brand);animation:myp 1s ease-in-out infinite}@keyframes myp{50%{transform:scale(1.08)}}</style>
 <div id="phone" class="hide">
-  <div class="ph-top"><b dir="ltr">RN</b><span id="phMe"></span><span class="note" style="margin:0">نقاطك: <b id="phScore" style="font:700 18px Tajawal">٠</b></span><button class="b-ghost" id="phLeave" style="min-height:38px;padding:2px 12px">اطلع</button></div>
+  <div class="ph-top"><b dir="ltr">RN</b><span id="phMe"></span><span class="note" style="margin:0">نقاطك: <b id="phScore" style="font:700 18px Tajawal">٠</b></span><button class="b-ghost hide" id="phHost" style="min-height:38px;padding:2px 12px">🖥 التحكم</button><button class="b-ghost" id="phLeave" style="min-height:38px;padding:2px 12px">اطلع</button></div>
   <div class="ph-main"><div id="phView"></div><div class="ph-log" id="phLog"></div></div>
   <div class="ph-chat"><div id="phMsgs" aria-live="polite"></div>
     <form id="phCF"><button type="button" class="b-ghost" id="phAuto" aria-pressed="false" aria-label="سماع تلقائي" title="سماع تلقائي">🎧</button><button type="button" class="b-mint" id="phMic" aria-label="جاوب بصوتك">🎙</button><input id="phCI" maxlength="80" placeholder="اكتب جوابك أو رسالتك" autocomplete="off" aria-label="جوابك أو رسالتك"><button class="b-hot">أرسل</button></form>
@@ -399,7 +403,7 @@ function openGame(id){
  if(S.mode==='friends'&&!S.players.length){$('setup').scrollIntoView({behavior:'smooth'});$('pName').focus();return}
  if(S.mode==='online'&&!R){$('setup').scrollIntoView({behavior:'smooth'});$('mkRoom').focus();return}
  arena().onclick=null;$('stTitle').textContent=g.t;$('feed').innerHTML='';$('hcF').classList.toggle('hide',S.mode!=='online');renderScp();$('stage').classList.remove('hide');document.body.style.overflow='hidden';
- SEL=null;clearChat();
+ SEL=null;clearChat();pubLog("");
  if(g.quiz)startQuiz(id);else if(LIM[id]&&S.mode!=='stream')chooser(id);else({hl:startHL,bomb:startBomb,spy:startSpy,near:startNear,wheel:startWheel,ludo:startLudo,bara:startBara,xo:startXO,pool:startPool,bowl:startBowl})[id]();
 }
 $('stClose').onclick=()=>{stop();SEL=null;pub({kind:'wait'});$('stage').classList.add('hide');document.body.style.overflow=''};
@@ -1370,9 +1374,9 @@ async function createRoom(){
  await NET.set('rooms/'+code,{meta:{at:Date.now()},view:{kind:'wait',id:'0'},scores:S.scores});
  R.offs.push(NET.on(`rooms/${code}/players`,v=>{R.players=Object.entries(v||{}).map(([pid,p])=>({pid,name:String((p&&p.name)||'').slice(0,16)})).filter(p=>p.name);renderRoom()}));
  R.offs.push(NET.on(`rooms/${code}/in`,v=>{for(const[pid,x]of Object.entries(v||{})){if(!x||R.seen[pid]===x.k)continue;R.seen[pid]=x.k;const p=R.players.find(q=>q.pid===pid);if(p)onChat(p.name,String(x.v).slice(0,60))}}));
- renderRoom();renderVoice();
+ renderRoom();renderVoice();renderHostPlay();
 }
-function closeRoom(){if(!R)return;voiceLeave();R.offs.forEach(f=>f());NET.remove('rooms/'+R.code);NET.close();R=null;renderRoom();renderVoice()}
+function closeRoom(){if(!R)return;if(P&&P.host)phoneLeave();voiceLeave();R.offs.forEach(f=>f());NET.remove('rooms/'+R.code);NET.close();R=null;renderRoom();renderVoice()}
 function joinUrl(code){const u=new URL(location.href);u.hash='';u.search='?r='+code;return u.href}
 function renderRoom(){
  $('roomNone').classList.toggle('hide',!!R);$('roomOn').classList.toggle('hide',!R);
@@ -1385,7 +1389,7 @@ function renderRoom(){
  renderRChat();renderScp();
  $('rPlayers').innerHTML=R.players.map(p=>`<span class="chip" style="padding-inline-end:14px">${esc(p.name)}</span>`).join('');
 }
-$('mkRoom').onclick=createRoom;$('endRoom').onclick=closeRoom;
+$('mkRoom').onclick=createRoom;try{$('hpName').value=localStorage.getItem('rn-name')||''}catch(e){}$('endRoom').onclick=closeRoom;
 
 /* player (phone) */
 function openJoin(code){$('joinM').classList.remove('hide');if(code)$('jCode').value=code;let n='';try{n=localStorage.getItem('rn-name')||''}catch(e){}if(n&&!$('jName').value)$('jName').value=n;($('jCode').value?$('jName'):$('jCode')).focus()}
@@ -1412,10 +1416,16 @@ $('joinF').onsubmit=async e=>{
  while(Object.entries(ps).some(([k,p])=>k!==pid&&p&&p.name===nm))nm=name+' '+ar(i++);
  try{localStorage.setItem('rn-name',name)}catch(e){}
  await NET.set(`rooms/${code}/players/${pid}`,{name:nm,at:Date.now()});NET.dropOnLeave(`rooms/${code}/players/${pid}`);
- P={code,pid,name:nm,vid:null,offs:[]};
- $('joinM').classList.add('hide');$('phone').classList.remove('hide');document.body.style.overflow='hidden';
+ $('joinM').classList.add('hide');attachPhone(code,pid,nm,false);
+};
+function phShow(on){$('phone').classList.toggle('hide',!on);document.body.style.overflow=on?'hidden':'';$('myPh').classList.toggle('hide',on||!(P&&P.host))}
+function attachPhone(code,pid,nm,host){
+ P={code,pid,name:nm,vid:null,offs:[],host};
+ phShow(true);$('phHost').classList.toggle('hide',!host);
  $('phMe').textContent=nm;renderVoice();
- P.offs.push(NET.on(`rooms/${code}/view`,v=>{if(!v){phoneEnd();return}if(v.id!==P.vid||v.kind==='boxes'){P.vid=v.id;phoneView(v)}}));
+ P.offs.push(NET.on(`rooms/${code}/view`,v=>{if(!v){phoneEnd();return}
+  if(P.host){let t=null;try{t=v.who||v.turn||(v.L&&!v.L.win?v.L.pl[v.L.turn].n:null)||(v.T&&!v.T.win?v.T.p[v.T.turn]:null)||(v.st&&v.st.pl&&!v.st.over?v.st.pl[v.st.turn]:null)}catch(e){}const my=t===nm||(['spy','bara'].includes(v.kind));$('myPh').classList.toggle('turn',my);$('myPh').textContent=t===nm?'📱 دورك! افتح شاشتك':my?'📱 افتح شاشتك':'📱 شاشتي كلاعب'}
+  if(v.id!==P.vid||v.kind==='boxes'){P.vid=v.id;phoneView(v)}}));
  P.offs.push(NET.on(`rooms/${code}/chat`,c=>phChat(c)));
  P.offs.push(NET.on(`rooms/${code}/log`,t=>$('phLog').textContent=t||''));
  P.offs.push(NET.on(`rooms/${code}/scores`,sc=>$('phScore').textContent=ar((sc&&sc[nm])||0)));
@@ -1453,7 +1463,16 @@ $('phMic').onclick=()=>{
  try{rec.start()}catch(e){rec=null;$('phMic').classList.remove('rec')}
 };
 function phoneEnd(){if(!P)return;$('phView').innerHTML='<div class="big" style="font-size:36px">انتهت الغرفة</div><p class="meta">المضيف سكّر الغرفة.</p>';}
-function phoneLeave(){voiceLeave();auto=false;autoStop();if(P){P.offs.forEach(f=>f());NET.remove(`rooms/${P.code}/players/${P.pid}`);NET.close();P=null}$('phone').classList.add('hide');document.body.style.overflow='';renderVoice()}
+function phoneLeave(){auto=false;autoStop();
+ if(P&&P.host){P.offs.forEach(f=>f());if(NET&&R)NET.remove(`rooms/${P.code}/players/${P.pid}`);P=null;phShow(false);$('myPh').classList.add('hide');renderHostPlay();return}
+ voiceLeave();if(P){P.offs.forEach(f=>f());NET.remove(`rooms/${P.code}/players/${P.pid}`);NET.close();P=null}$('phone').classList.add('hide');document.body.style.overflow='';renderVoice()}
+$('phHost').onclick=()=>phShow(false);$('myPh').onclick=()=>phShow(true);
+function renderHostPlay(){const on=!!(P&&P.host);$('hostPlay').classList.toggle('hide',on);$('hpNote').textContent=on?'أنت داخل اللعب باسم '+P.name+'. اضغط «📱 شاشتي كلاعب» عشان تجاوب وتلعب.':'اكتب اسمك عشان تدخل اللعب مثلهم، وتجاوب من نفس جوالك'}
+$('hostPlay').onsubmit=async e=>{e.preventDefault();if(!R||(P&&P.host))return;const name=$('hpName').value.trim().slice(0,14);if(!name){$('hpName').focus();return}
+ try{localStorage.setItem('rn-name',name)}catch(x){}
+ const ps=await NET.get(`rooms/${R.code}/players`)||{};let nm=name,i=2;while(Object.values(ps).some(p=>p&&p.name===nm))nm=name+' '+ar(i++);
+ const pid='h'+Math.random().toString(36).slice(2,9);await NET.set(`rooms/${R.code}/players/${pid}`,{name:nm,at:Date.now()});
+ attachPhone(R.code,pid,nm,true);renderHostPlay()};
 $('phLeave').onclick=phoneLeave;
 function phoneView(v){
  const V=$('phView');
@@ -1565,7 +1584,7 @@ async function voiceJoin(){
  await netReady;
  V.on=true;V.muted=false;V.base='rooms/'+(R?R.code:P.code);V.me=R?'host':P.pid;V.handled={};
  await NET.remove(`${V.base}/sig/${V.me}`);NET.dropOnLeave(`${V.base}/sig/${V.me}`);
- await NET.set(`${V.base}/voice/${V.me}`,{name:R?'المضيف':P.name,m:false,at:Date.now()});NET.dropOnLeave(`${V.base}/voice/${V.me}`);
+ await NET.set(`${V.base}/voice/${V.me}`,{name:R?(P&&P.host?P.name:'المضيف'):P.name,m:false,at:Date.now()});NET.dropOnLeave(`${V.base}/voice/${V.me}`);
  meter('me',V.stream);
  V.offs.push(NET.on(`${V.base}/voice`,m=>vMembers(m||{})));
  V.offs.push(NET.on(`${V.base}/sig/${V.me}`,sg=>vSignals(sg||{})));
