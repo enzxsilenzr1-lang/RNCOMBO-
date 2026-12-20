@@ -1062,7 +1062,7 @@ function simRun(subs,step,onFrame,onDone){
  const g=G;let last=0,n=0,prev=performance.now(),fin=false;
  const tick=()=>{if(G!==g||fin)return;const now=performance.now(),k=Math.max(1,Math.min(90,Math.round((now-prev)/16.7)));prev=now;let mv=false;
   for(let f=0;f<k&&(f===0||mv);f++){mv=false;for(let s=0;s<subs;s++)mv=step()||mv;n++}
-  onFrame(now-last>90&&(last=now,true));
+  onFrame(now-last>250&&(last=now,true));
   if(mv&&n<2400)schedule();else{fin=true;onDone()}};
  const schedule=()=>{if(document.hidden)setTimeout(tick,50);else{let done=false;requestAnimationFrame(()=>{if(!done){done=true;tick()}});setTimeout(()=>{if(!done){done=true;tick()}},120)}};
  schedule();
