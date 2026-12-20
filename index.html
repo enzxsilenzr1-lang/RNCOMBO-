@@ -1641,7 +1641,7 @@ async function mqClient(code){
  const wr=m=>{send(m);if(m.o==='set'&&typeof m.p==='string'&&/\/(in|players)\//.test(m.p)&&m.v!=null){setTimeout(()=>send(m),600);setTimeout(()=>send(m),1700)}};
  return api(core,wr,{kind:'mqtt',dropOnLeave:p=>send({o:'drop',p}),close:()=>{send({o:'bye'});end();setTimeout(()=>{try{cl.end()}catch(e){}},400)}});
 }
-const APPV='21';
+const APPV='22';
 /* keep screen awake while in a room */
 let WL=null;async function wake(on){try{if(on&&!WL&&navigator.wakeLock){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}else if(!on&&WL){WL.release();WL=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(R||P))wake(true)});
@@ -1994,8 +1994,8 @@ function start(d){
  renderGrid();renderPlayers();renderBoard();setMode(S.mode);if(S.channel)$('twCh').value=S.channel;
 function toast(t){let e=$('toastE');if(!e){e=document.createElement('div');e.id='toastE';document.body.appendChild(e)}e.textContent=t;e.className='show';clearTimeout(e._t);e._t=setTimeout(()=>e.className='',2200)}
 /* ================= licence codes + owner panel (no account needed: free counter service) ================= */
-const LIC_ON=true,LIC_MAX=6,AB='https://abacus.jasoncameron.dev',ABNS='rncombo-7q2k';
-const LIC_H='8f9ff5c21fc56deb8e463933cc4accf42e6913a617ed52928b562aa6c351e93c',LIC_P='bf80ab36a144eed74d59860a051e9c23';
+const LIC_ON=true,LIC_MAX=6,OWN_MAX=100000,AB='https://abacus.jasoncameron.dev',ABNS='rncombo-7q2k';
+const LIC_H='f06ba0cfa5b1ed12d25ed0837dcfd9901252a9b3b0f3a71dd46d02c261a30172',LIC_P='bf80ab36a144eed74d59860a051e9c23';
 const B32='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const LIC={
  async ab(op,key,tries){tries=tries||0;const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),12000);
@@ -2010,7 +2010,10 @@ const LIC={
   if(ck!==await LIC.chk(id))return null;const n=LIC.idNum(id);return n>0?{id,n}:null},
  get(){try{return JSON.parse(localStorage.getItem('rn-lic')||'null')}catch(e){return null}},
  put(v){try{v?localStorage.setItem('rn-lic',JSON.stringify(v)):localStorage.removeItem('rn-lic')}catch(e){}},
- owner(){try{return localStorage.getItem('rn-owner')===LIC_H}catch(e){return false}},
+ owner(){try{return(localStorage.getItem('rn-owner')||'').split(':')[0]===LIC_H}catch(e){return false}},
+ ownEp(){try{return+((localStorage.getItem('rn-owner')||'').split(':')[1]||-1)}catch(e){return -1}},
+ async ownJoin(){const e=await LIC.ab('get','own-ep'),n=await LIC.ab('hit','own-'+e);if(n>OWN_MAX)return false;try{localStorage.setItem('rn-owner',LIC_H+':'+e)}catch(x){}return true},
+ async ownCheck(){try{const e=await LIC.ab('get','own-ep');if(e!==LIC.ownEp()){localStorage.removeItem('rn-owner');return false}}catch(x){}return true},
  async activate(raw){const c=await LIC.parse(raw);if(!c)return{ok:false,err:'nocode'};
   const st=await LIC.ab('get','s-'+c.id);if(st%2)return{ok:false,err:'blocked'};const e=Math.floor(st/2);
   const n=await LIC.ab('hit',`d-${c.id}-${e}`);if(n>LIC_MAX)return{ok:false,err:'full'};
@@ -2023,7 +2026,7 @@ async function gateInit(){
  const q=new URLSearchParams(location.search);
  LIC.ab('hit','site-o').catch(()=>{});try{if(!localStorage.getItem('rn-seen')){localStorage.setItem('rn-seen','1');LIC.ab('hit','site-d').catch(()=>{})}}catch(e){}
  if(q.has('admin')){adminOpen();return}
- if(LIC.owner())return;
+ if(LIC.owner()){if(await LIC.ownCheck()){ownRefresh();return}ownRefresh()}
  const k=q.get('k');if(k){gateShow(true);$('gCode').value=k;$('gForm').requestSubmit();return}
  const L=LIC.get();if(!L){gateShow(true);return}
  try{const st=await LIC.ab('get','s-'+L.id);
@@ -2034,7 +2037,7 @@ async function gateInit(){
  catch(err){if(!(Date.now()-(L.at||0)<14*864e5))gateShow(true)}
 }
 $('gForm').onsubmit=async e=>{e.preventDefault();const raw=$('gCode').value.trim();if(!raw)return;const b=$('gForm').querySelector('button');b.disabled=true;$('gErr').textContent='لحظة…';
- try{if(!(await LIC.parse(raw))&&await pbk(raw)===LIC_H){try{localStorage.setItem('rn-owner',LIC_H)}catch(x){}$('gErr').textContent='';gateShow(false);toast('أهلاً يا المالك ✓');ownRefresh();ownMenu();return}
+ try{if(!(await LIC.parse(raw))&&await pbk(raw)===LIC_H){if(!(await LIC.ownJoin())){$('gErr').textContent='عدد الملاك مكتمل ('+ar(OWN_MAX)+'). ما تقدر تدخل كمالك';return}$('gErr').textContent='';gateShow(false);toast('أهلاً يا المالك ✓');ownRefresh();ownMenu();return}
  const r=await LIC.activate(raw);if(r.ok){$('gErr').textContent='';gateShow(false);toast('تم التفعيل ✓');if(location.search.includes('k='))history.replaceState(null,'',location.pathname)}else $('gErr').textContent=LIC.msg(r.err)}
  catch(x){$('gErr').textContent=LIC.msg('net')}finally{b.disabled=false}};
 $('gJoin').onclick=()=>openJoin('');
@@ -2042,9 +2045,9 @@ $('gJoin').onclick=()=>openJoin('');
 async function pbk(pw){const k=String(pw).toUpperCase().replace(/[^A-Z0-9]/g,'');if(k.length<6||k.length>24)return'';
  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode('rn-owner:'+k),'PBKDF2',false,['deriveBits']);
  const b=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode('rn-owner-v2'),iterations:300000,hash:'SHA-256'},km,256));return Array.from(b,x=>x.toString(16).padStart(2,'0')).join('')}
-async function adminOpen(){$('adm').classList.remove('hide');document.body.style.overflow='hidden';const hk=decodeURIComponent(location.hash.slice(1));if(hk&&!LIC.owner()&&await pbk(hk)===LIC_H){try{localStorage.setItem('rn-owner',LIC_H)}catch(x){}history.replaceState(null,'',location.pathname+'?admin')}if(LIC.owner()){gateShow(false);ownRefresh();ownMenu()}else $('admBody').innerHTML=adminLogin()}
+async function adminOpen(){$('adm').classList.remove('hide');document.body.style.overflow='hidden';if(location.hash.length>1)history.replaceState(null,'',location.pathname+location.search);if(LIC.owner()&&await LIC.ownCheck()){gateShow(false);ownRefresh();ownMenu()}else{ownRefresh();$('admBody').innerHTML=adminLogin()}}
 function adminLogin(){setTimeout(()=>{$('admK').focus();$('admL').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;b.textContent='لحظة…';
-  const h=await pbk($('admK').value);if(h===LIC_H){try{localStorage.setItem('rn-owner',h)}catch(x){}gateShow(false);ownRefresh();ownMenu()}else{b.disabled=false;b.textContent='دخول';$('admE').textContent='المفتاح غلط'}}},0);
+  const h=await pbk($('admK').value);if(h===LIC_H){if(!(await LIC.ownJoin())){b.disabled=false;b.textContent='دخول';$('admE').textContent='عدد الملاك مكتمل ('+ar(OWN_MAX)+')';return}gateShow(false);ownRefresh();ownMenu()}else{b.disabled=false;b.textContent='دخول';$('admE').textContent='المفتاح غلط'}}},0);
  return`<form id="admL" class="row" style="max-width:420px;margin:30px auto 6px"><input id="admK" type="password" placeholder="مفتاح صاحب الموقع" autocomplete="off" aria-label="مفتاح صاحب الموقع"><button class="b-hot">دخول</button></form><p id="admE" class="meta" style="text-align:center;color:#ff8a7a"></p>`}
 function admNotes(){try{return JSON.parse(localStorage.getItem('rn-notes')||'{}')}catch(e){return{}}}
 let ADM_RUN=0;
@@ -2081,8 +2084,11 @@ $('admR').onclick=()=>adminLoad();
 function ownRefresh(){$('ownBtn').classList.toggle('hide',!LIC.owner())}
 function ownMenu(){$('adm').classList.remove('hide');document.body.style.overflow='hidden';
  $('admBody').innerHTML=`<div class="ownM"><button class="ownT" id="ownAdd"><span>➕</span><b>إضافة كود</b><small>كود جديد لمشتري</small></button><button class="ownT" id="ownStat"><span>👥</span><b>كم شخص دخل موقعي</b><small>الزوار ومرات الفتح</small></button></div>
- <button class="b-ghost" id="ownAll" style="width:100%;margin-top:12px">📋 كل الأكواد وتفاصيلها</button>`;
- $('ownAdd').onclick=ownAdd;$('ownStat').onclick=ownStats;$('ownAll').onclick=()=>adminLoad()}
+ <button class="b-ghost" id="ownAll" style="width:100%;margin-top:12px">📋 كل الأكواد وتفاصيلها</button>
+ <div class="admN" style="margin-top:12px;justify-content:space-between;align-items:center"><span id="ownCnt">👑 الملاك: …</span><button class="b-ghost" id="ownKick" style="min-height:40px">شيل كل الملاك غيري</button></div>`;
+ $('ownAdd').onclick=ownAdd;$('ownStat').onclick=ownStats;$('ownAll').onclick=()=>adminLoad();
+ (async()=>{try{const e=await LIC.ab('get','own-ep'),n=await LIC.ab('get','own-'+e);if($('ownCnt'))$('ownCnt').textContent=`👑 عدد أجهزة الملاك: ${ar(n)}`}catch(x){}})();
+ $('ownKick').onclick=async()=>{if(!confirm('أكيد؟ أي جهاز ثاني داخل كمالك بيطلع، وأنت بتظل مالك'))return;try{await LIC.ab('hit','own-ep');await LIC.ownJoin();toast('تم، أنت المالك الوحيد الحين ✓');ownMenu()}catch(x){toast('ما قدرنا نتصل')}}}
 function ownBack(){return'<button class="b-ghost" id="ownBk" style="margin-bottom:12px">→ رجوع</button>'}
 function ownAdd(){const B=$('admBody');B.innerHTML=ownBack()+`<div class="admN" style="flex-direction:column;align-items:stretch"><h3 style="margin:0">إضافة كود</h3><label>اسم المشتري (اختياري)<input id="oaN" maxlength="60" placeholder="مثلاً: أبو فهد"></label><button class="b-hot" id="oaGo" style="min-height:52px;font-size:18px">➕ سوّ الكود</button></div><div id="oaR"></div>`;
  $('ownBk').onclick=ownMenu;$('oaGo').onclick=async()=>{const b=$('oaGo');b.disabled=true;b.textContent='لحظة…';
@@ -2099,7 +2105,6 @@ async function ownStats(){const B=$('admBody');B.innerHTML=ownBack()+'<p class="
   let t=0;for(let i=n;i>=1;i--){if(!$('osA'))return;const id=LIC.idStr(i),st=await LIC.ab('get','s-'+id);t+=Math.min(LIC_MAX,await LIC.ab('get',`d-${id}-${Math.floor(st/2)}`));$('osA').querySelector('b').textContent=ar(t)}$('osA').querySelector('b').textContent=ar(t)}
  catch(x){B.innerHTML=ownBack()+'<p class="meta">ما قدرنا نتصل. جرّب مرة ثانية</p>';$('ownBk').onclick=ownMenu}}
 $('ownBtn').onclick=ownMenu;ownRefresh();
-window.addEventListener('hashchange',()=>{if(new URLSearchParams(location.search).has('admin')&&location.hash.length>1)adminOpen()});
 
 gateInit();
  try{const r=new URLSearchParams(location.search).get('r')||(location.hash.match(/^#r-([A-Za-z]{4})$/)||[])[1];if(r){openJoin(r.toUpperCase());if(new URLSearchParams(location.search).get('u')&&$('jName').value)setTimeout(()=>$('joinF').requestSubmit(),300)}}catch(e){}
