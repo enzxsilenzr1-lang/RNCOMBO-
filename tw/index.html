@@ -7,7 +7,7 @@ html,body{width:1200px;height:675px;overflow:hidden;background:#1d0504}
 .c{position:relative;width:1200px;height:675px;overflow:hidden;font-family:Tajawal,sans-serif;color:#fbecd5;
  background:radial-gradient(900px 600px at 78% 40%,#7a1a12 0%,#470d0b 45%,#1d0504 100%)}
 .c:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.018) 0 2px,transparent 2px 14px)}
-.txt{position:absolute;right:56px;top:46px;width:520px;z-index:3}
+.txt{position:absolute;right:48px;top:46px;width:540px;z-index:3}
 .logo{display:flex;align-items:baseline;gap:14px;direction:ltr;justify-content:flex-end}
 .logo b{font:italic 800 64px/1 "Playfair Display",serif;color:#e9b872;text-shadow:0 4px 18px rgba(0,0,0,.5)}
 .logo span{font:700 18px/1 Tajawal;letter-spacing:8px;color:#fbecd5}
@@ -15,7 +15,7 @@ html,body{width:1200px;height:675px;overflow:hidden;background:#1d0504}
 h1{font:700 62px/1.12 Amiri,serif;margin-top:26px;text-shadow:0 4px 20px rgba(0,0,0,.45)}
 h1 em{font-style:normal;color:#e9b872}
 .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
-.chips span{background:rgba(251,236,213,.1);border:1px solid rgba(233,184,114,.55);border-radius:99px;padding:8px 16px;font:800 19px Tajawal}
+.chips{flex-wrap:nowrap;gap:8px}.chips span{background:rgba(251,236,213,.1);border:1px solid rgba(233,184,114,.55);border-radius:99px;padding:8px 12px;font:800 16.5px Tajawal;white-space:nowrap}
 .cta{display:flex;align-items:center;gap:14px;margin-top:30px}
 .cta .btn{background:linear-gradient(135deg,#f3cf8e,#d9a05a);color:#2a0807;border-radius:16px;padding:14px 24px;font:800 24px Tajawal;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .cta small{display:block;font:700 15px Tajawal;color:#d8b99a}.cta b{font:800 21px Tajawal;direction:ltr;display:block}
@@ -31,8 +31,8 @@ h1 em{font-style:normal;color:#e9b872}
 </style></head><body>
 <div class="c">
  <div class="glow"></div>
- <div class="ph p2"><img src="ludo.jpg"><i>🎲 لودو</i></div>
- <div class="ph p1"><img src="bowl.jpg"><i>🎳 بولينق</i></div>
+ <div class="ph p2"><img src="ludo.jpg"><i style="bottom:auto;top:10px">🎲 لودو</i></div>
+ <div class="ph p1"><img src="bowl.jpg"><i style="bottom:auto;top:118px">🎳 بولينق</i></div>
  <div class="ph p3"><img src="pool.jpg"><i>🎱 بلياردو</i></div>
  <div class="ph p4"><img src="quiz.jpg"><i>⚡ مين يجاوب أول؟</i></div>
  <div class="txt">
