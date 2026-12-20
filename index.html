@@ -203,6 +203,25 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 .lbar span.on{border-color:var(--mint)}.lbar i{width:14px;height:14px;border-radius:50%;display:inline-block}
 .dice{font-size:64px;line-height:1}
 .tbl{width:100%;display:block;touch-action:none;border-radius:14px}
+#gate{position:fixed;inset:0;z-index:58;background:radial-gradient(circle at 50% 30%,#470d0b,#1a0504 70%);display:grid;place-items:center;padding:20px;overflow:auto}
+#gate .gbox{width:min(440px,100%);text-align:center;display:flex;flex-direction:column;gap:12px}
+#gate .glogo{display:flex;flex-direction:column;align-items:center;margin-bottom:6px}#gate .glogo b{font:italic 800 64px "Playfair Display",serif;color:var(--mint);line-height:1}#gate .glogo span{font-size:13px;letter-spacing:.3em;color:var(--hot)}
+#gate h2{margin:0;font-family:Amiri,serif;font-size:34px}#gate .gbuy{text-decoration:none;display:block;padding:12px}
+body.gated{overflow:hidden}
+#adm{position:fixed;inset:0;z-index:90;background:var(--bg);overflow:auto;padding:14px}
+.admH{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.admH h2{margin:0;font-family:Amiri,serif}
+.admS{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:14px}
+.admS div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center;display:flex;flex-direction:column}.admS b{font-size:30px;color:var(--mint)}.admS span{font-size:13px;color:var(--mute)}.admS .warn b{color:#ff8a7a}
+.admN{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.admN label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);flex:1;min-width:90px}.admN input{margin-top:4px}
+.admNew{background:var(--mint);color:var(--brand);border-radius:12px;padding:10px;margin-bottom:10px;word-break:break-all}
+.admT{display:flex;flex-direction:column;gap:8px}
+.admR{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.admR.warn{border-color:#ff8a7a}.admR.off{opacity:.6}
+.admC{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.admC b{font-size:20px;letter-spacing:.08em}.admC small{color:var(--mute)}
+.admB{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--ink)}
+.admA{display:flex;flex-wrap:wrap;gap:6px}.admA button{min-height:38px;padding:4px 12px;font-size:14px}
+#toastE{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--mint);color:var(--brand);padding:10px 18px;border-radius:99px;font-weight:800;opacity:0;transition:.25s;z-index:200;pointer-events:none}#toastE.show{opacity:1;transform:translateX(-50%)}
 .pool{max-width:860px;aspect-ratio:216/116;margin:0 auto}.pool.v{aspect-ratio:116/216;width:min(100%,calc((100dvh - 300px)*.537),460px)}
 .pbox{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px}
 .pctl{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;max-width:460px}
@@ -242,6 +261,15 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 @keyframes pl{50%{opacity:.6}}
 .reveal{background:var(--card);border-radius:22px;padding:26px 18px;width:100%}
 </style>
+<div id="gate" class="hide" role="dialog" aria-modal="true" aria-labelledby="gT"><div class="gbox">
+ <div class="glogo"><b>RN</b><span>C O M B O</span></div>
+ <h2 id="gT">فعّل الموقع</h2><p class="meta">اكتب كود التفعيل اللي وصلك من المتجر</p>
+ <form id="gForm" class="row"><input id="gCode" dir="ltr" placeholder="RN-XXXXXX" autocomplete="off" autocapitalize="characters" aria-label="كود التفعيل" style="text-align:center;letter-spacing:.12em;font-weight:800"><button class="b-hot">تفعيل</button></form>
+ <p id="gErr" class="meta" style="min-height:1.4em;color:var(--mint)"></p>
+ <a class="b-ghost gbuy" href="https://salla.sa/RnCOMBO" target="_blank" rel="noopener">🛒 ما عندك كود؟ اشترِ من متجرنا</a>
+ <button class="b-ghost" id="gJoin" type="button">🎮 عندك رمز غرفة من صديقك؟ ادخل والعب</button>
+</div></div>
+<div id="adm" class="hide"><div class="admH"><h2>لوحة الأكواد</h2><div><button class="b-ghost" id="admR">تحديث</button> <button class="b-hot" id="admX">إغلاق</button></div></div><div id="admBody"></div></div>
 <div id="joinM" class="modal hide" role="dialog" aria-modal="true" aria-labelledby="jT"><form id="joinF">
   <h2 id="jT">ادخل الغرفة</h2>
   <input id="jCode" maxlength="4" placeholder="ABCD" autocomplete="off" dir="ltr" aria-label="رمز الغرفة">
@@ -1609,7 +1637,7 @@ async function mqClient(code){
  const wr=m=>{send(m);if(m.o==='set'&&typeof m.p==='string'&&/\/(in|players)\//.test(m.p)&&m.v!=null){setTimeout(()=>send(m),600);setTimeout(()=>send(m),1700)}};
  return api(core,wr,{kind:'mqtt',dropOnLeave:p=>send({o:'drop',p}),close:()=>{send({o:'bye'});end();setTimeout(()=>{try{cl.end()}catch(e){}},400)}});
 }
-const APPV='17';
+const APPV='18';
 /* keep screen awake while in a room */
 let WL=null;async function wake(on){try{if(on&&!WL&&navigator.wakeLock){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}else if(!on&&WL){WL.release();WL=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(R||P))wake(true)});
@@ -1960,6 +1988,56 @@ function start(d){
  try{const saved=JSON.parse(localStorage.getItem('wanasa')||'null');if(saved)S=Object.assign(S,saved)}catch(e){}
  if(d&&d.S)S=Object.assign(S,d.S);
  renderGrid();renderPlayers();renderBoard();setMode(S.mode);if(S.channel)$('twCh').value=S.channel;
+function toast(t){let e=$('toastE');if(!e){e=document.createElement('div');e.id='toastE';document.body.appendChild(e)}e.textContent=t;e.className='show';clearTimeout(e._t);e._t=setTimeout(()=>e.className='',2200)}
+/* ================= licence codes + owner panel ================= */
+const LIC_URL='';/* رابط Google Apps Script بعد النشر */
+const LIC={
+ dev(){let d='';try{d=localStorage.getItem('rn-dev')||''}catch(e){}if(!d){d=Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>(b%36).toString(36)).join('');try{localStorage.setItem('rn-dev',d)}catch(e){}}return d},
+ get(){try{return JSON.parse(localStorage.getItem('rn-lic')||'null')}catch(e){return null}},
+ put(v){try{v?localStorage.setItem('rn-lic',JSON.stringify(v)):localStorage.removeItem('rn-lic')}catch(e){}},
+ async call(q){const u=LIC_URL+'?'+new URLSearchParams(q).toString();const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),15000);
+  try{const r=await fetch(u,{signal:ctl.signal});return await r.json()}finally{clearTimeout(t)}},
+ msg(e,x){return{nocode:'الكود غلط، تأكد منه',blocked:'هالكود موقوف. تواصل مع المتجر',full:`هالكود وصل الحد (${ar((x&&x.max)||6)} أجهزة)`,auth:'مفتاح اللوحة غلط'}[e]||'صار خطأ، جرّب مرة ثانية'}
+};
+function gateShow(on){$('gate').classList.toggle('hide',!on);document.body.classList.toggle('gated',on)}
+async function gateInit(){
+ if(!LIC_URL)return;
+ const q=new URLSearchParams(location.search);if(q.has('admin')){adminOpen();return}
+ const L=LIC.get();
+ if(!L){gateShow(true);return}
+ try{const r=await LIC.call({a:'check',c:L.c,d:LIC.dev(),ua:navigator.userAgent});
+  if(r.ok){L.at=Date.now();LIC.put(L);gateShow(false)}else if(r.err==='nocode'||r.err==='blocked'||r.err==='full'){LIC.put(null);gateShow(true);$('gErr').textContent=LIC.msg(r.err,r)}}
+ catch(e){if(!(Date.now()-(L.at||0)<7*864e5))gateShow(true)}
+}
+$('gForm').onsubmit=async e=>{e.preventDefault();const c=$('gCode').value.trim().toUpperCase().replace(/\s+/g,'');if(!c)return;const b=$('gForm').querySelector('button');b.disabled=true;$('gErr').textContent='لحظة…';
+ try{const r=await LIC.call({a:'check',c,d:LIC.dev(),ua:navigator.userAgent});if(r.ok){LIC.put({c,at:Date.now()});$('gErr').textContent='';gateShow(false);toast('تم التفعيل ✓')}else $('gErr').textContent=LIC.msg(r.err,r)}
+ catch(x){$('gErr').textContent='ما قدرنا نتصل، تأكد من النت وجرّب'}finally{b.disabled=false}};
+$('gJoin').onclick=()=>openJoin('');
+/* owner panel */
+function adminKey(){try{return localStorage.getItem('rn-admin')||''}catch(e){return''}}
+function adminOpen(){$('adm').classList.remove('hide');document.body.style.overflow='hidden';if(adminKey())adminLoad();else $('admBody').innerHTML=adminLogin()}
+function adminLogin(){setTimeout(()=>{$('admK').focus();$('admL').onsubmit=e=>{e.preventDefault();try{localStorage.setItem('rn-admin',$('admK').value.trim())}catch(x){}adminLoad()}},0);
+ return`<form id="admL" class="row" style="max-width:420px;margin:30px auto"><input id="admK" type="password" placeholder="مفتاح اللوحة" autocomplete="off" aria-label="مفتاح اللوحة"><button class="b-hot">دخول</button></form>`}
+async function adminLoad(){const B=$('admBody');B.innerHTML='<p class="meta">لحظة…</p>';
+ let r;try{r=await LIC.call({a:'list',k:adminKey()})}catch(e){B.innerHTML='<p class="meta">ما قدرنا نتصل. جرّب مرة ثانية</p>';return}
+ if(!r.ok){try{localStorage.removeItem('rn-admin')}catch(e){}B.innerHTML=`<p class="meta">${LIC.msg(r.err)}</p>`+adminLogin();return}
+ const C=r.codes.slice().reverse(),dev=C.reduce((a,x)=>a+x.dev,0),op=C.reduce((a,x)=>a+x.opens,0),full=C.filter(x=>x.dev>=x.m).length;
+ const d=v=>v?new Date(v).toLocaleString('ar-SA',{dateStyle:'short',timeStyle:'short'}):'—';
+ B.innerHTML=`<div class="admS"><div><b>${ar(C.length)}</b><span>كود</span></div><div><b>${ar(dev)}</b><span>جهاز فتح الموقع</span></div><div><b>${ar(op)}</b><span>مرة فتح</span></div><div class="${full?'warn':''}"><b>${ar(full)}</b><span>كود وصل الحد</span></div></div>
+ <form id="admN" class="admN"><label>كم كود؟<input type="number" min="1" max="50" value="1" id="admNn"></label><label>حد الأجهزة<input type="number" min="1" max="50" value="6" id="admNm"></label><label style="flex:2">ملاحظة (اسم المشتري)<input id="admNt" maxlength="60" placeholder="اختياري"></label><button class="b-hot">➕ أكواد جديدة</button></form>
+ <div id="admNew"></div>
+ <div class="admT">${C.map(x=>`<div class="admR ${x.s==='موقوف'?'off':x.dev>=x.m?'warn':''}"><div class="admC"><b dir="ltr">${esc(x.c)}</b><small>${esc(x.note||'')}</small></div>
+  <div class="admB"><span>📱 ${ar(x.dev)} / ${ar(x.m)} جهاز</span><span>👁 ${ar(x.opens)} مرة</span><span>🕒 ${d(x.last)}</span><span>${x.s==='موقوف'?'⛔ موقوف':x.dev>=x.m?'⚠️ وصل الحد':'✅ شغال'}</span></div>
+  <div class="admA"><button class="b-ghost" data-cp="${esc(x.c)}" data-m="${x.m}">نسخ رسالة</button><button class="b-ghost" data-st="${esc(x.c)}" data-v="${x.s==='موقوف'?'on':'block'}">${x.s==='موقوف'?'تشغيل':'إيقاف'}</button><button class="b-ghost" data-rs="${esc(x.c)}">تصفير الأجهزة</button></div></div>`).join('')||'<p class="meta">ما فيه أكواد للحين</p>'}</div>`;
+ $('admN').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{const q=await LIC.call({a:'new',k:adminKey(),n:$('admNn').value,m:$('admNm').value,note:$('admNt').value});if(q.ok){await adminLoad();$('admNew').innerHTML=`<div class="admNew">الأكواد الجديدة: <b dir="ltr">${q.codes.join(' · ')}</b></div>`}}catch(x){toast('ما قدرنا نتصل')}b.disabled=false};
+ B.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{const t=`كود تفعيل RN COMBO: ${b.dataset.cp}\nافتح الموقع واكتب الكود:\n${location.origin+location.pathname}\nالكود يشتغل على ${ar(+b.dataset.m||6)} أجهزة.`;navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>toast('انتسخت الرسالة ✓'),()=>prompt('انسخ الرسالة',t))});
+ B.querySelectorAll('[data-st]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await LIC.call({a:'set',k:adminKey(),c:b.dataset.st,s:b.dataset.v})}catch(x){}adminLoad()});
+ B.querySelectorAll('[data-rs]').forEach(b=>b.onclick=async()=>{if(!confirm('تصفّر أجهزة '+b.dataset.rs+'؟ بيحتاجون يفعّلون من جديد'))return;b.disabled=true;try{await LIC.call({a:'reset',k:adminKey(),c:b.dataset.rs})}catch(x){}adminLoad()});
+}
+$('admX').onclick=()=>{$('adm').classList.add('hide');document.body.style.overflow='';history.replaceState(null,'',location.pathname)};
+$('admR').onclick=()=>adminLoad();
+
+gateInit();
  try{const r=new URLSearchParams(location.search).get('r')||(location.hash.match(/^#r-([A-Za-z]{4})$/)||[])[1];if(r){openJoin(r.toUpperCase());if(new URLSearchParams(location.search).get('u')&&$('jName').value)setTimeout(()=>$('joinF').requestSubmit(),300)}}catch(e){}
 }
 window.claude?.hot?.snapshot?.(()=>({S}));
