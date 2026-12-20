@@ -36,7 +36,7 @@ window.RN_TURN = [];
 #adbar{position:fixed;top:0;left:0;right:0;height:66px;z-index:95;overflow:hidden;display:flex;align-items:center;justify-content:flex-start;direction:ltr;
  background:linear-gradient(180deg,#5a140e,#2a0807);border-bottom:2px solid #e9b872;box-shadow:0 4px 16px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,220,170,.25)}
 #adbar:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#2a0807 0,transparent 5%,transparent 95%,#2a0807 100%)}
-#adbar .adt{flex:none;display:flex;direction:ltr;width:max-content;animation:adr 15s linear infinite;will-change:transform}
+#adbar .adt{flex:none;display:flex;direction:ltr;width:max-content;animation:adr 33s linear infinite;will-change:transform}
 #adbar:hover .adt,#adbar:active .adt,#adbar:focus-within .adt{animation-play-state:paused}
 #adbar .adr{flex:none;display:flex;align-items:center;gap:26px;padding-inline-end:26px;direction:rtl}
 #adbar .adr>*{flex:none;white-space:nowrap}
@@ -51,7 +51,7 @@ window.RN_TURN = [];
 #adbar .adt2{display:flex;flex-direction:column;line-height:1.08}#adbar .adt2 small{font-size:13px;font-weight:800;opacity:.85}#adbar .adt2 b{font-size:19px;font-weight:800}
 #adbar i{color:#e9b872;font-style:normal;font-size:18px;display:inline;width:auto;height:auto;background:none;text-shadow:0 0 8px rgba(233,184,114,.8)}
 @keyframes adr{from{transform:translateX(-50%)}to{transform:translateX(0)}}
-@media(max-width:640px){#adbar .adt{animation-duration:11s}#adbar .adp{height:48px;width:224px;padding:0 10px}#adbar .adt2 small{font-size:12px}#adbar .adt2 b{font-size:16px}#adbar .adr{gap:20px;padding-inline-end:20px}}
+@media(max-width:640px){#adbar .adt{animation-duration:30s}#adbar .adp{height:48px;width:224px;padding:0 10px}#adbar .adt2 small{font-size:12px}#adbar .adt2 b{font-size:16px}#adbar .adr{gap:20px;padding-inline-end:20px}}
 @media(prefers-reduced-motion:reduce){#adbar .adt{animation-duration:80s}#adbar .adp:before{display:none}}
 body{padding-top:66px}#stage,#gate,#adm,#phone,.modal{top:66px!important}#myPh{top:calc(76px + env(safe-area-inset-top))!important}
 .firstw{margin:10px auto 4px;padding:10px 18px;border-radius:16px;background:linear-gradient(135deg,#e9b872,#c98f45);color:#2a0807;font-weight:800;font-size:clamp(20px,5vw,30px);display:inline-block;animation:fwpop .45s cubic-bezier(.2,1.6,.4,1)}
@@ -1858,7 +1858,7 @@ async function mqClient(code){
  const wr=m=>{send(m);if(m.o==='set'&&typeof m.p==='string'&&/\/(in|players)\//.test(m.p)&&m.v!=null){setTimeout(()=>send(m),600);setTimeout(()=>send(m),1700)}};
  return api(core,wr,{kind:'mqtt',dropOnLeave:p=>send({o:'drop',p}),close:()=>{send({o:'bye'});end();setTimeout(()=>{try{cl.end()}catch(e){}},400)}});
 }
-const APPV='35';
+const APPV='36';
 /* keep screen awake while in a room */
 let WL=null;async function wake(on){try{if(on&&!WL&&navigator.wakeLock){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}else if(!on&&WL){WL.release();WL=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(R||P))wake(true)});
