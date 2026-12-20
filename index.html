@@ -1637,7 +1637,7 @@ async function mqClient(code){
  const wr=m=>{send(m);if(m.o==='set'&&typeof m.p==='string'&&/\/(in|players)\//.test(m.p)&&m.v!=null){setTimeout(()=>send(m),600);setTimeout(()=>send(m),1700)}};
  return api(core,wr,{kind:'mqtt',dropOnLeave:p=>send({o:'drop',p}),close:()=>{send({o:'bye'});end();setTimeout(()=>{try{cl.end()}catch(e){}},400)}});
 }
-const APPV='18';
+const APPV='19';
 /* keep screen awake while in a room */
 let WL=null;async function wake(on){try{if(on&&!WL&&navigator.wakeLock){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}else if(!on&&WL){WL.release();WL=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(R||P))wake(true)});
@@ -1989,54 +1989,87 @@ function start(d){
  if(d&&d.S)S=Object.assign(S,d.S);
  renderGrid();renderPlayers();renderBoard();setMode(S.mode);if(S.channel)$('twCh').value=S.channel;
 function toast(t){let e=$('toastE');if(!e){e=document.createElement('div');e.id='toastE';document.body.appendChild(e)}e.textContent=t;e.className='show';clearTimeout(e._t);e._t=setTimeout(()=>e.className='',2200)}
-/* ================= licence codes + owner panel ================= */
-const LIC_URL='';/* رابط Google Apps Script بعد النشر */
+/* ================= licence codes + owner panel (no account needed: free counter service) ================= */
+const LIC_ON=true,LIC_MAX=6,AB='https://abacus.jasoncameron.dev',ABNS='rncombo-7q2k';
+const LIC_H='fe66987f701306ffd05695fc2137a38aecb80ff13bfb41f1f6a8b9682ffc3131',LIC_P='bf80ab36a144eed74d59860a051e9c23';
+const B32='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const LIC={
- dev(){let d='';try{d=localStorage.getItem('rn-dev')||''}catch(e){}if(!d){d=Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>(b%36).toString(36)).join('');try{localStorage.setItem('rn-dev',d)}catch(e){}}return d},
+ async ab(op,key,tries){tries=tries||0;const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),12000);
+  try{const r=await fetch(`${AB}/${op}/${ABNS}/${key}`,{signal:ctl.signal,cache:'no-store'});
+   if(r.status===404)return 0;if(r.status===429&&tries<4){await new Promise(z=>setTimeout(z,2500*(tries+1)));return LIC.ab(op,key,tries+1)}
+   if(!r.ok)throw new Error('http '+r.status);const j=await r.json();return +j.value||0}finally{clearTimeout(t)}},
+ idStr(n){let s='';for(let i=0;i<3;i++){s=B32[n%32]+s;n=Math.floor(n/32)}return s},
+ idNum(s){let n=0;for(const ch of s){const v=B32.indexOf(ch);if(v<0)return -1;n=n*32+v}return n},
+ async chk(id){const b=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(LIC_P+':'+id)));return B32[b[0]%32]+B32[b[1]%32]+B32[b[2]%32]},
+ async code(n){const id=LIC.idStr(n);return`RN-${id}-${await LIC.chk(id)}`},
+ async parse(raw){const s=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^RN/,'');if(s.length!==6)return null;const id=s.slice(0,3),ck=s.slice(3);
+  if(ck!==await LIC.chk(id))return null;const n=LIC.idNum(id);return n>0?{id,n}:null},
  get(){try{return JSON.parse(localStorage.getItem('rn-lic')||'null')}catch(e){return null}},
  put(v){try{v?localStorage.setItem('rn-lic',JSON.stringify(v)):localStorage.removeItem('rn-lic')}catch(e){}},
- async call(q){const u=LIC_URL+'?'+new URLSearchParams(q).toString();const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),15000);
-  try{const r=await fetch(u,{signal:ctl.signal});return await r.json()}finally{clearTimeout(t)}},
- msg(e,x){return{nocode:'الكود غلط، تأكد منه',blocked:'هالكود موقوف. تواصل مع المتجر',full:`هالكود وصل الحد (${ar((x&&x.max)||6)} أجهزة)`,auth:'مفتاح اللوحة غلط'}[e]||'صار خطأ، جرّب مرة ثانية'}
+ owner(){try{return localStorage.getItem('rn-owner')===LIC_H}catch(e){return false}},
+ async activate(raw){const c=await LIC.parse(raw);if(!c)return{ok:false,err:'nocode'};
+  const st=await LIC.ab('get','s-'+c.id);if(st%2)return{ok:false,err:'blocked'};const e=Math.floor(st/2);
+  const n=await LIC.ab('hit',`d-${c.id}-${e}`);if(n>LIC_MAX)return{ok:false,err:'full'};
+  LIC.put({id:c.id,e,at:Date.now()});LIC.ab('hit','o-'+c.id).catch(()=>{});return{ok:true,n}},
+ msg(e){return{nocode:'الكود غلط، تأكد منه',blocked:'هالكود موقوف. تواصل مع المتجر',full:`هالكود وصل الحد (${ar(LIC_MAX)} أجهزة)`}[e]||'ما قدرنا نتصل، تأكد من النت وجرّب'}
 };
 function gateShow(on){$('gate').classList.toggle('hide',!on);document.body.classList.toggle('gated',on)}
 async function gateInit(){
- if(!LIC_URL){if(new URLSearchParams(location.search).has('admin')){$('adm').classList.remove('hide');document.body.style.overflow='hidden';$('admBody').innerHTML='<div class="admNew" style="margin-top:20px">لوحة الأكواد جاهزة، بس ما اشتغلت للحين. باقي خطوة ربط Google Sheets، وأول ما تخلص تشتغل هنا.</div>'}return}
- const q=new URLSearchParams(location.search);if(q.has('admin')){adminOpen();return}
- if(adminKey()){try{const r=await LIC.call({a:'list',k:adminKey()});if(r.ok){gateShow(false);return}}catch(e){gateShow(false);return}}
- const L=LIC.get();
- if(!L){gateShow(true);return}
- try{const r=await LIC.call({a:'check',c:L.c,d:LIC.dev(),ua:navigator.userAgent});
-  if(r.ok){L.at=Date.now();LIC.put(L);gateShow(false)}else if(r.err==='nocode'||r.err==='blocked'||r.err==='full'){LIC.put(null);gateShow(true);$('gErr').textContent=LIC.msg(r.err,r)}}
- catch(e){if(!(Date.now()-(L.at||0)<7*864e5))gateShow(true)}
+ if(!LIC_ON)return;
+ const q=new URLSearchParams(location.search);
+ LIC.ab('hit','site-o').catch(()=>{});try{if(!localStorage.getItem('rn-seen')){localStorage.setItem('rn-seen','1');LIC.ab('hit','site-d').catch(()=>{})}}catch(e){}
+ if(q.has('admin')){adminOpen();return}
+ if(LIC.owner())return;
+ const k=q.get('k');if(k){gateShow(true);$('gCode').value=k;$('gForm').requestSubmit();return}
+ const L=LIC.get();if(!L){gateShow(true);return}
+ try{const st=await LIC.ab('get','s-'+L.id);
+  if(st%2){LIC.put(null);gateShow(true);$('gErr').textContent=LIC.msg('blocked');return}
+  const e=Math.floor(st/2);
+  if(e!==L.e){const n=await LIC.ab('hit',`d-${L.id}-${e}`);if(n>LIC_MAX){LIC.put(null);gateShow(true);$('gErr').textContent=LIC.msg('full');return}L.e=e}
+  L.at=Date.now();LIC.put(L);LIC.ab('hit','o-'+L.id).catch(()=>{})}
+ catch(err){if(!(Date.now()-(L.at||0)<14*864e5))gateShow(true)}
 }
-$('gForm').onsubmit=async e=>{e.preventDefault();const c=$('gCode').value.trim().toUpperCase().replace(/\s+/g,'');if(!c)return;const b=$('gForm').querySelector('button');b.disabled=true;$('gErr').textContent='لحظة…';
- try{const r=await LIC.call({a:'check',c,d:LIC.dev(),ua:navigator.userAgent});if(r.ok){LIC.put({c,at:Date.now()});$('gErr').textContent='';gateShow(false);toast('تم التفعيل ✓')}else $('gErr').textContent=LIC.msg(r.err,r)}
- catch(x){$('gErr').textContent='ما قدرنا نتصل، تأكد من النت وجرّب'}finally{b.disabled=false}};
+$('gForm').onsubmit=async e=>{e.preventDefault();const raw=$('gCode').value.trim();if(!raw)return;const b=$('gForm').querySelector('button');b.disabled=true;$('gErr').textContent='لحظة…';
+ try{const r=await LIC.activate(raw);if(r.ok){$('gErr').textContent='';gateShow(false);toast('تم التفعيل ✓');if(location.search.includes('k='))history.replaceState(null,'',location.pathname)}else $('gErr').textContent=LIC.msg(r.err)}
+ catch(x){$('gErr').textContent=LIC.msg('net')}finally{b.disabled=false}};
 $('gJoin').onclick=()=>openJoin('');
 /* owner panel */
-function adminKey(){try{return localStorage.getItem('rn-admin')||''}catch(e){return''}}
-function adminOpen(){$('adm').classList.remove('hide');document.body.style.overflow='hidden';if(adminKey())adminLoad();else $('admBody').innerHTML=adminLogin()}
-function adminLogin(){setTimeout(()=>{$('admK').focus();$('admL').onsubmit=e=>{e.preventDefault();try{localStorage.setItem('rn-admin',$('admK').value.trim())}catch(x){}adminLoad();gateShow(false)}},0);
- return`<form id="admL" class="row" style="max-width:420px;margin:30px auto"><input id="admK" type="password" placeholder="مفتاح اللوحة" autocomplete="off" aria-label="مفتاح اللوحة"><button class="b-hot">دخول</button></form>`}
-async function adminLoad(){const B=$('admBody');B.innerHTML='<p class="meta">لحظة…</p>';
- let r;try{r=await LIC.call({a:'list',k:adminKey()})}catch(e){B.innerHTML='<p class="meta">ما قدرنا نتصل. جرّب مرة ثانية</p>';return}
- if(!r.ok){try{localStorage.removeItem('rn-admin')}catch(e){}B.innerHTML=`<p class="meta">${LIC.msg(r.err)}</p>`+adminLogin();return}
- const C=r.codes.slice().reverse(),dev=C.reduce((a,x)=>a+x.dev,0),op=C.reduce((a,x)=>a+x.opens,0),full=C.filter(x=>x.dev>=x.m).length;
- const d=v=>v?new Date(v).toLocaleString('ar-SA',{dateStyle:'short',timeStyle:'short'}):'—';
- B.innerHTML=`<div class="admS"><div><b>${ar(C.length)}</b><span>كود</span></div><div><b>${ar(dev)}</b><span>جهاز فتح الموقع</span></div><div><b>${ar(op)}</b><span>مرة فتح</span></div><div class="${full?'warn':''}"><b>${ar(full)}</b><span>كود وصل الحد</span></div></div>
- <form id="admN" class="admN"><label>كم كود؟<input type="number" min="1" max="50" value="1" id="admNn"></label><label>حد الأجهزة<input type="number" min="1" max="50" value="6" id="admNm"></label><label style="flex:2">ملاحظة (اسم المشتري)<input id="admNt" maxlength="60" placeholder="اختياري"></label><button class="b-hot">➕ أكواد جديدة</button></form>
- <div id="admNew"></div>
- <div class="admT">${C.map(x=>`<div class="admR ${x.s==='موقوف'?'off':x.dev>=x.m?'warn':''}"><div class="admC"><b dir="ltr">${esc(x.c)}</b><small>${esc(x.note||'')}</small></div>
-  <div class="admB"><span>📱 ${ar(x.dev)} / ${ar(x.m)} جهاز</span><span>👁 ${ar(x.opens)} مرة</span><span>🕒 ${d(x.last)}</span><span>${x.s==='موقوف'?'⛔ موقوف':x.dev>=x.m?'⚠️ وصل الحد':'✅ شغال'}</span></div>
-  <div class="admA"><button class="b-ghost" data-cp="${esc(x.c)}" data-m="${x.m}">نسخ رسالة</button><button class="b-ghost" data-st="${esc(x.c)}" data-v="${x.s==='موقوف'?'on':'block'}">${x.s==='موقوف'?'تشغيل':'إيقاف'}</button><button class="b-ghost" data-rs="${esc(x.c)}">تصفير الأجهزة</button></div></div>`).join('')||'<p class="meta">ما فيه أكواد للحين</p>'}</div>`;
- $('admN').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{const q=await LIC.call({a:'new',k:adminKey(),n:$('admNn').value,m:$('admNm').value,note:$('admNt').value});if(q.ok){await adminLoad();$('admNew').innerHTML=`<div class="admNew">الأكواد الجديدة: <b dir="ltr">${q.codes.join(' · ')}</b></div>`}}catch(x){toast('ما قدرنا نتصل')}b.disabled=false};
- B.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{const t=`كود تفعيل RN COMBO: ${b.dataset.cp}\nافتح الموقع واكتب الكود:\n${location.origin+location.pathname}\nالكود يشتغل على ${ar(+b.dataset.m||6)} أجهزة.`;navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>toast('انتسخت الرسالة ✓'),()=>prompt('انسخ الرسالة',t))});
- B.querySelectorAll('[data-st]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await LIC.call({a:'set',k:adminKey(),c:b.dataset.st,s:b.dataset.v})}catch(x){}adminLoad()});
- B.querySelectorAll('[data-rs]').forEach(b=>b.onclick=async()=>{if(!confirm('تصفّر أجهزة '+b.dataset.rs+'؟ بيحتاجون يفعّلون من جديد'))return;b.disabled=true;try{await LIC.call({a:'reset',k:adminKey(),c:b.dataset.rs})}catch(x){}adminLoad()});
+async function pbk(pw){const b=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('rn-owner:'+pw.trim().toUpperCase())));return Array.from(b,x=>x.toString(16).padStart(2,'0')).join('')}
+async function adminOpen(){$('adm').classList.remove('hide');document.body.style.overflow='hidden';const hk=decodeURIComponent(location.hash.slice(1));if(hk&&!LIC.owner()&&await pbk(hk)===LIC_H){try{localStorage.setItem('rn-owner',LIC_H)}catch(x){}history.replaceState(null,'',location.pathname+'?admin')}if(LIC.owner()){gateShow(false);adminLoad()}else $('admBody').innerHTML=adminLogin()}
+function adminLogin(){setTimeout(()=>{$('admK').focus();$('admL').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;b.textContent='لحظة…';
+  const h=await pbk($('admK').value);if(h===LIC_H){try{localStorage.setItem('rn-owner',h)}catch(x){}gateShow(false);adminLoad()}else{b.disabled=false;b.textContent='دخول';$('admE').textContent='المفتاح غلط'}}},0);
+ return`<form id="admL" class="row" style="max-width:420px;margin:30px auto 6px"><input id="admK" type="password" placeholder="مفتاح صاحب الموقع" autocomplete="off" aria-label="مفتاح صاحب الموقع"><button class="b-hot">دخول</button></form><p id="admE" class="meta" style="text-align:center;color:#ff8a7a"></p>`}
+function admNotes(){try{return JSON.parse(localStorage.getItem('rn-notes')||'{}')}catch(e){return{}}}
+let ADM_RUN=0;
+async function adminLoad(){if(!LIC.owner()){$('admBody').innerHTML=adminLogin();return}
+ const B=$('admBody'),run=++ADM_RUN;B.innerHTML='<p class="meta">لحظة…</p>';
+ let N=0,so=0,sd=0;try{[N,so,sd]=[await LIC.ab('get','n'),await LIC.ab('get','site-o'),await LIC.ab('get','site-d')]}catch(e){B.innerHTML='<p class="meta">ما قدرنا نتصل. جرّب مرة ثانية</p>';return}
+ const notes=admNotes();
+ B.innerHTML=`<div class="admS"><div><b>${ar(sd)}</b><span>جهاز زار الموقع</span></div><div><b>${ar(so)}</b><span>مرة انفتح الموقع</span></div><div><b>${ar(N)}</b><span>كود</span></div><div id="admFull"><b>…</b><span>كود وصل الحد</span></div></div>
+ <form id="admN" class="admN"><label>كم كود؟<input type="number" min="1" max="20" value="1" id="admNn"></label><label style="flex:2">ملاحظة (اسم المشتري)<input id="admNt" maxlength="60" placeholder="اختياري"></label><button class="b-hot">➕ أكواد جديدة</button></form>
+ <p class="meta" style="margin:0 0 8px;font-size:13px">كل كود يشتغل على ${ar(LIC_MAX)} أجهزة</p><div id="admNew"></div><div class="admT" id="admT">${N?'':'<p class="meta">ما فيه أكواد للحين</p>'}</div>`;
+ $('admN').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;const k=Math.max(1,Math.min(20,+$('admNn').value||1)),note=$('admNt').value.trim(),out=[];
+  try{for(let i=0;i<k;i++){const n=await LIC.ab('hit','n');const c=await LIC.code(n);out.push(c);if(note){const ns=admNotes();ns[LIC.idStr(n)]=note;try{localStorage.setItem('rn-notes',JSON.stringify(ns))}catch(x){}}}}catch(x){toast('ما قدرنا نتصل')}
+  await adminLoad();if(out.length)$('admNew').innerHTML=`<div class="admNew">الأكواد الجديدة: <b dir="ltr">${out.join(' · ')}</b></div>`};
+ let full=0;const T=$('admT');
+ for(let n=N;n>=1;n--){if(run!==ADM_RUN)return;const id=LIC.idStr(n),code=await LIC.code(n);
+  const row=document.createElement('div');row.className='admR';row.innerHTML=`<div class="admC"><b dir="ltr">${code}</b><small>${esc(notes[id]||'')}</small></div><div class="admB"><span>لحظة…</span></div>`;T.appendChild(row);
+  try{const st=await LIC.ab('get','s-'+id),e=Math.floor(st/2),bl=st%2,dv=await LIC.ab('get',`d-${id}-${e}`),op=await LIC.ab('get','o-'+id);if(run!==ADM_RUN)return;
+   const used=Math.min(dv,LIC_MAX),over=Math.max(0,dv-LIC_MAX);if(dv>=LIC_MAX&&!bl)full++;$('admFull').querySelector('b').textContent=ar(full);
+   row.className='admR '+(bl?'off':dv>=LIC_MAX?'warn':'');
+   row.querySelector('.admB').innerHTML=`<span>📱 ${ar(used)} / ${ar(LIC_MAX)} جهاز</span><span>👁 ${ar(op)} مرة فتح</span>${over?`<span>🚫 ${ar(over)} محاولة زيادة</span>`:''}<span>${bl?'⛔ موقوف':dv>=LIC_MAX?'⚠️ وصل الحد':'✅ شغال'}</span>`;
+   const A=document.createElement('div');A.className='admA';A.innerHTML=`<button class="b-ghost" data-cp>نسخ رسالة</button><button class="b-ghost" data-bl>${bl?'تشغيل':'إيقاف'}</button><button class="b-ghost" data-rs>تصفير الأجهزة</button>`;row.appendChild(A);
+   A.querySelector('[data-cp]').onclick=()=>{const link=location.origin+location.pathname+'?k='+code,t=`كود تفعيل RN COMBO: ${code}\nافتح هالرابط وبيتفعّل الموقع على جوالك:\n${link}\nالكود يشتغل على ${ar(LIC_MAX)} أجهزة.`;
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('انتسخت الرسالة ✓'),()=>prompt('انسخ الرسالة',t))};
+   A.querySelector('[data-bl]').onclick=async ev=>{ev.target.disabled=true;try{await LIC.ab('hit','s-'+id)}catch(x){}adminLoad()};
+   A.querySelector('[data-rs]').onclick=async ev=>{if(!confirm('تصفّر أجهزة '+code+'؟ اللي مفعّلين بيحتاجون يفعّلون من جديد'))return;ev.target.disabled=true;try{const s=await LIC.ab('get','s-'+id);await LIC.ab('hit','s-'+id);if(!(s%2))await LIC.ab('hit','s-'+id)}catch(x){}adminLoad()};
+  }catch(e){row.querySelector('.admB').innerHTML='<span>ما قدرنا نجيب البيانات</span>'}
+ }
+ $('admFull').querySelector('b').textContent=ar(full);
 }
 $('admX').onclick=()=>{$('adm').classList.add('hide');document.body.style.overflow='';history.replaceState(null,'',location.pathname)};
 $('admR').onclick=()=>adminLoad();
+window.addEventListener('hashchange',()=>{if(new URLSearchParams(location.search).has('admin')&&location.hash.length>1)adminOpen()});
 
 gateInit();
  try{const r=new URLSearchParams(location.search).get('r')||(location.hash.match(/^#r-([A-Za-z]{4})$/)||[])[1];if(r){openJoin(r.toUpperCase());if(new URLSearchParams(location.search).get('u')&&$('jName').value)setTimeout(()=>$('joinF').requestSubmit(),300)}}catch(e){}
