@@ -2003,6 +2003,7 @@ function gateShow(on){$('gate').classList.toggle('hide',!on);document.body.class
 async function gateInit(){
  if(!LIC_URL)return;
  const q=new URLSearchParams(location.search);if(q.has('admin')){adminOpen();return}
+ if(adminKey()){try{const r=await LIC.call({a:'list',k:adminKey()});if(r.ok){gateShow(false);return}}catch(e){gateShow(false);return}}
  const L=LIC.get();
  if(!L){gateShow(true);return}
  try{const r=await LIC.call({a:'check',c:L.c,d:LIC.dev(),ua:navigator.userAgent});
@@ -2016,7 +2017,7 @@ $('gJoin').onclick=()=>openJoin('');
 /* owner panel */
 function adminKey(){try{return localStorage.getItem('rn-admin')||''}catch(e){return''}}
 function adminOpen(){$('adm').classList.remove('hide');document.body.style.overflow='hidden';if(adminKey())adminLoad();else $('admBody').innerHTML=adminLogin()}
-function adminLogin(){setTimeout(()=>{$('admK').focus();$('admL').onsubmit=e=>{e.preventDefault();try{localStorage.setItem('rn-admin',$('admK').value.trim())}catch(x){}adminLoad()}},0);
+function adminLogin(){setTimeout(()=>{$('admK').focus();$('admL').onsubmit=e=>{e.preventDefault();try{localStorage.setItem('rn-admin',$('admK').value.trim())}catch(x){}adminLoad();gateShow(false)}},0);
  return`<form id="admL" class="row" style="max-width:420px;margin:30px auto"><input id="admK" type="password" placeholder="مفتاح اللوحة" autocomplete="off" aria-label="مفتاح اللوحة"><button class="b-hot">دخول</button></form>`}
 async function adminLoad(){const B=$('admBody');B.innerHTML='<p class="meta">لحظة…</p>';
  let r;try{r=await LIC.call({a:'list',k:adminKey()})}catch(e){B.innerHTML='<p class="meta">ما قدرنا نتصل. جرّب مرة ثانية</p>';return}
