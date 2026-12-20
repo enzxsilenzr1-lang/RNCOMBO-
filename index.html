@@ -395,7 +395,7 @@ $('twForm').onsubmit=e=>{e.preventDefault();connectTwitch($('twCh').value)};
 
 /* ---------- stage ---------- */
 let G=null,timer=null;
-Object.defineProperty(window,"__rnG",{get:()=>G});
+Object.defineProperty(window,"__rnG",{get:()=>G});Object.defineProperty(window,"__rnS",{get:()=>S});
 const arena=()=>$('arena');
 function feed(html,cls){const f=$('feed');const d=document.createElement('div');if(cls)d.className=cls;d.innerHTML=html;f.prepend(d);while(f.children.length>60)f.lastChild.remove()}
 function stop(){clearInterval(timer);timer=null;G=null}
@@ -1327,7 +1327,8 @@ async function mqHost(code){
   if(m.o==='set'||m.o==='upd')write({o:m.o,p:m.p,v:m.v})});
  await new Promise(r=>cl.subscribe(T+'/c',{qos:0},()=>r()));
  const hb=setInterval(()=>{const now=Date.now();for(const k in seen)if(now-seen[k].t>35000)bye(k)},5000);
- return api(core,write,{kind:'mqtt',close:()=>{clearInterval(hb);pubH({o:'end'});setTimeout(()=>{try{cl.end()}catch(e){}},400)}});
+ const sy=setInterval(()=>{const r=core.getAt('rooms/'+code);if(!r)return;const v={};for(const k of['meta','view','scores','log','chat','players'])if(k in r)v[k]=r[k];pubH({o:'sync',p:'rooms/'+code,v})},3000);
+ return api(core,write,{kind:'mqtt',close:()=>{clearInterval(hb);clearInterval(sy);pubH({o:'end'});setTimeout(()=>{try{cl.end()}catch(e){}},400)}});
 }
 async function mqClient(code){
  const cl=await mqConnect(),core=treeCore(),cid=Math.random().toString(36).slice(2,12),T=MQT(code);let closed=false;
@@ -1339,12 +1340,14 @@ async function mqClient(code){
   cl.on('message',(tp,buf)=>{const m=pj(buf);if(!m||typeof m!=='object')return;
    if(m.o==='snap'){if(m.to!==cid)return;core.tree=m.v||{};core.fire(null);clearTimeout(t);ok()}
    else if(m.o==='end')end();
-   else if(m.o==='set'||m.o==='upd')core.apply(m)});
+   else if(m.o==='set'||m.o==='upd')core.apply(m);
+   else if(m.o==='sync'&&m.v&&typeof m.p==='string'){for(const k of['meta','view','scores','log','chat','players']){const nv=m.v[k]===undefined?null:m.v[k],ov=core.getAt(m.p+'/'+k);if(JSON.stringify(nv)!==JSON.stringify(ov===undefined?null:ov))core.apply({o:'set',p:m.p+'/'+k,v:nv})}}});
   cl.subscribe(T+'/h',{qos:0},()=>{send({o:'hello'});setTimeout(()=>send({o:'hello'}),2500);setTimeout(()=>send({o:'hello'}),5500)});
  }).catch(e=>{try{cl.end(true)}catch(x){}throw e});
  hb=setInterval(()=>send({o:'hb'}),10000);
  addEventListener('pagehide',()=>send({o:'bye'}));
- return api(core,m=>send(m),{kind:'mqtt',dropOnLeave:p=>send({o:'drop',p}),close:()=>{send({o:'bye'});end();setTimeout(()=>{try{cl.end()}catch(e){}},400)}});
+ const wr=m=>{send(m);if(m.o==='set'&&typeof m.p==='string'&&/\/(in|players)\//.test(m.p)&&m.v!=null){setTimeout(()=>send(m),600);setTimeout(()=>send(m),1700)}};
+ return api(core,wr,{kind:'mqtt',dropOnLeave:p=>send({o:'drop',p}),close:()=>{send({o:'bye'});end();setTimeout(()=>{try{cl.end()}catch(e){}},400)}});
 }
 let NETKIND='local';
 const netReady=(async()=>{
@@ -1379,7 +1382,7 @@ async function createRoom(){
  R={code,players:[],seen:{},offs:[],chat:[]};
  await NET.set('rooms/'+code,{meta:{at:Date.now()},view:{kind:'wait',id:'0'},scores:S.scores});
  R.offs.push(NET.on(`rooms/${code}/players`,v=>{R.players=Object.entries(v||{}).map(([pid,p])=>({pid,name:String((p&&p.name)||'').slice(0,16)})).filter(p=>p.name);renderRoom()}));
- R.offs.push(NET.on(`rooms/${code}/in`,v=>{for(const[pid,x]of Object.entries(v||{})){if(!x||R.seen[pid]===x.k)continue;R.seen[pid]=x.k;if(x.v==='sec?'){if(R.sec&&R.sec[pid])NET.set(`rooms/${R.code}/secret/${pid}`,R.sec[pid]);continue}const p=R.players.find(q=>q.pid===pid);if(p)onChat(p.name,String(x.v).slice(0,60))}}));
+ R.offs.push(NET.on(`rooms/${code}/in`,v=>{for(const[pid,x]of Object.entries(v||{})){if(!x)continue;const sk=R.seen[pid]||(R.seen[pid]=[]);if(sk.includes(x.k))continue;sk.push(x.k);if(sk.length>40)sk.shift();if(x.v==='sec?'){if(R.sec&&R.sec[pid])NET.set(`rooms/${R.code}/secret/${pid}`,R.sec[pid]);continue}const p=R.players.find(q=>q.pid===pid);if(p)onChat(p.name,String(x.v).slice(0,60))}}));
  renderRoom();renderVoice();renderHostPlay();
 }
 function closeRoom(){if(!R)return;if(P&&P.host)phoneLeave();voiceLeave();R.offs.forEach(f=>f());NET.remove('rooms/'+R.code);NET.close();R=null;renderRoom();renderVoice()}
@@ -1431,11 +1434,12 @@ function attachPhone(code,pid,nm,host){
  $('phMe').textContent=nm;renderVoice();
  P.offs.push(NET.on(`rooms/${code}/view`,v=>{if(!v){phoneEnd();return}
   if(P.host){let t=null;try{t=v.who||v.turn||(v.L&&!v.L.win?v.L.pl[v.L.turn].n:null)||(v.T&&!v.T.win?v.T.p[v.T.turn]:null)||(v.st&&v.st.pl&&!v.st.over?v.st.pl[v.st.turn]:null)}catch(e){}const my=t===nm||(['spy','bara'].includes(v.kind));$('myPh').classList.toggle('turn',my);$('myPh').textContent=t===nm?'📱 دورك! افتح شاشتك':my?'📱 افتح شاشتك':'📱 شاشتي كلاعب'}
-  if(v.id!==P.vid||v.kind==='boxes'){P.vid=v.id;phoneView(v)}}));
+  P.lastV=v;if(v.id!==P.vid||v.kind==='boxes'){P.vid=v.id;phoneView(v)}}));
  P.offs.push(NET.on(`rooms/${code}/chat`,c=>phChat(c)));
  P.offs.push(NET.on(`rooms/${code}/log`,t=>$('phLog').textContent=t||''));
  P.offs.push(NET.on(`rooms/${code}/scores`,sc=>$('phScore').textContent=ar((sc&&sc[nm])||0)));
 };
+function act(v){send(v);if(!P)return;const id=P.vid;clearTimeout(P.at);P.at=setTimeout(()=>{if(P&&P.vid===id&&P.lastV){$('phView').dataset.sig='';phoneView(P.lastV)}},4500)}
 function send(v){if(P)NET.set(`rooms/${P.code}/in/${P.pid}`,{v:String(v),k:Date.now()+'-'+rnd(1e6),t:Date.now()})}
 function phChat(list){
  const el=$('phMsgs');if(!el||!P)return;const near=el.scrollHeight-el.scrollTop-el.clientHeight<40;
@@ -1498,7 +1502,7 @@ function phoneView(v){
   const my=v.turn===P.name;
   V.innerHTML=`<p class="meta">باقي ${ar(v.left)} لاعبين</p><div class="disp" style="font-size:30px">${my?'دورك! اختر صندوق':'الدور على: '+esc(v.turn)}</div>
    <div class="boxes" style="width:100%">${(v.st||[]).map((x,i)=>`<button data-b="${i}" ${(!my||x)?'disabled':''} class="${x==='boom'?'boom':''}">${x==='boom'?'💥':x==='ok'?'✓':ar(i+1)}</button>`).join('')}</div>`;
-  V.querySelector('.boxes').onclick=e=>{const b=e.target.closest('[data-b]');if(b&&!b.disabled){[...V.querySelectorAll('[data-b]')].forEach(x=>x.disabled=true);send('box:'+b.dataset.b)}};
+  V.querySelector('.boxes').onclick=e=>{const b=e.target.closest('[data-b]');if(b&&!b.disabled){[...V.querySelectorAll('[data-b]')].forEach(x=>x.disabled=true);act('box:'+b.dataset.b)}};
   return;
  }
  if(v.kind==='spy'){
@@ -1512,8 +1516,8 @@ function phoneView(v){
   const L=v.L,cur=L.pl[L.turn],my=!L.win&&cur&&cur.n===P.name;
   V.innerHTML=`${ludoBoard(L,my)}${ludoBar(L)}<div style="display:flex;align-items:center;gap:10px;justify-content:center"><span class="dice" style="font-size:48px;color:${LC[cur.ci].c}">${L.dice?DF[L.dice-1]:'🎲'}</span><p class="meta" style="margin:0">${esc(L.msg||'')}</p></div>
    ${L.win?`<div class="disp win" style="font-size:30px">🏆 ${esc(L.win)}</div>`:my?(L.phase==='roll'?'<button class="b-hot" id="phRoll" style="font-size:22px;width:100%">🎲 دورك! ارمِ النرد</button>':L.phase==='move'?'<div class="disp" style="font-size:24px">اضغط القطعة اللي تلمع</div>':''):`<p class="meta">الدور على ${esc(cur.n)}</p>`}`;
-  const rb=$('phRoll');if(rb)rb.onclick=()=>{rb.disabled=true;send('ludo:roll')};
-  V.querySelector('.ludo').onclick=e=>{const t=e.target.closest('[data-t]');if(t)send('ludo:t'+t.dataset.t)};
+  const rb=$('phRoll');if(rb)rb.onclick=()=>{rb.disabled=true;act('ludo:roll')};
+  V.querySelector('.ludo').onclick=e=>{const t=e.target.closest('[data-t]');if(t)act('ludo:t'+t.dataset.t)};
   return;
  }
  if(v.kind==='bara'){
@@ -1526,15 +1530,15 @@ function phoneView(v){
   V.innerHTML=h;
   const show=async()=>{let r=$('baR');if(!r)return;r.className='reveal';r.innerHTML='<p class="meta">لحظة…</p>';const x=await mySecret(v.rid);r=$('baR');if(!r)return;r.innerHTML=!x?'<p class="meta">ما وصلت كلمتك، اضغط «شوف كلمتي» مرة ثانية</p>':x.inG===false?'<p class="meta">أنت تتفرج هالجولة</p>':x.out?`<div class="big" style="font-size:36px">🙈 أنت برا السالفة</div><p class="meta">السالفة عن ${esc(x.cat)}. افهمها من أسئلتهم.</p>`:`<div class="big">${esc(x.w)}</div><p class="meta">لا تقولها!</p>`};
   const bb=$('baB');if(bb)bb.onclick=show;const bs=$('baS');if(bs)bs.onclick=show;
-  V.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{V.querySelectorAll('[data-v]').forEach(x=>x.disabled=true);b.classList.add('b-mint');send('bara:v:'+b.dataset.v)});
-  V.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{V.querySelectorAll('[data-g]').forEach(x=>x.disabled=true);send('bara:g:'+b.dataset.g)});
+  V.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{V.querySelectorAll('[data-v]').forEach(x=>x.disabled=true);b.classList.add('b-mint');act('bara:v:'+b.dataset.v)});
+  V.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{V.querySelectorAll('[data-g]').forEach(x=>x.disabled=true);act('bara:g:'+b.dataset.g)});
   return;
  }
  if(v.kind==='pool'&&v.st){
   const st=v.st,my=!st.over&&!st.moving&&st.pl[st.turn]===P.name,sig=[st.turn,st.moving,st.over,my].join();V._st=st;
   if(V.dataset.k!=='pool'||V.dataset.sig!==sig){V.dataset.k='pool';V.dataset.sig=sig;
    V.innerHTML=`<canvas class="tbl pool"></canvas><div id="phPI"></div><div class="disp" style="font-size:22px">${st.over?'خلصت اللعبة!':my?'دورك! اسحب من البيضاء للخلف وافلت':st.moving?'…':'الدور على '+esc(st.pl[st.turn])}</div>`;
-   aimOn(V.querySelector('canvas'),()=>V._st.b,my?(a,p)=>{V.dataset.sig='';send(`pool:${a.toFixed(3)},${p.toFixed(3)}`)}:null)}
+   aimOn(V.querySelector('canvas'),()=>V._st.b,my?(a,p)=>{V.dataset.sig='';act(`pool:${a.toFixed(3)},${p.toFixed(3)}`)}:null)}
   poolDraw(V.querySelector('canvas'),st.b,V.querySelector('canvas')._aim);$('phPI').innerHTML=playersBar(st.pl,st.sc,st.turn,st.over)+`<p class="meta" style="margin:4px 0 0">${esc(st.msg||'')}</p>`;
   return;
  }
@@ -1542,7 +1546,7 @@ function phoneView(v){
   const st=v.st,my=!st.over&&!st.moving&&st.pl[st.turn]===P.name,sig=[st.turn,st.moving,st.over,st.ball,st.f,my].join();V._st=st;
   if(V.dataset.k!=='bowl'||V.dataset.sig!==sig){V.dataset.k='bowl';V.dataset.sig=sig;
    V.innerHTML=`<div class="disp" style="font-size:22px">${st.over?'خلصت اللعبة!':my?`دورك! الجولة ${ar(st.f+1)} · الرمية ${ar(st.ball)}`:st.moving?'…':'الدور على '+esc(st.pl[st.turn])}</div><div class="bwrap"><canvas class="tbl bowlc"></canvas>${my?bowlCtl('phBK'):''}</div><div id="phBT"></div>`;
-   const c=V.querySelector('canvas');if($('phBK'))bowlWire($('phBK'),c,()=>V._st,o=>send(`bowl:${o.pos},${o.a},${o.c},${o.w}`))}
+   const c=V.querySelector('canvas');if($('phBK'))bowlWire($('phBK'),c,()=>V._st,o=>act(`bowl:${o.pos},${o.a},${o.c},${o.w}`))}
   const c=V.querySelector('canvas'),k=$('phBK');bowlDraw(c,st,k?bowlVals(k):null);$('phBT').innerHTML=`<p class="meta" style="margin:4px 0">${esc(st.msg||'')}</p>`+bowlTable(st);
   return;
  }
@@ -1550,7 +1554,7 @@ function phoneView(v){
  if(v.kind==='xo'&&v.T){
   const T=v.T,mine=!T.win&&T.p[T.turn]===P.name,play=T.p.includes(P.name);
   V.innerHTML=`<p class="meta">✕ ${esc(T.p[0])} ضد ◯ ${esc(T.p[1])}</p><div class="disp" style="font-size:28px">${mine?'دورك!':esc(xoTitle(T))}</div>${xoGrid(T,mine)}${play?'':'<p class="meta">تتفرج هالجولة</p>'}`;
-  V.querySelector('.xo').onclick=e=>{const b=e.target.closest('[data-x]');if(b&&!b.disabled){V.querySelectorAll('.xo button').forEach(x=>x.disabled=true);send('xo:'+b.dataset.x)}};
+  V.querySelector('.xo').onclick=e=>{const b=e.target.closest('[data-x]');if(b&&!b.disabled){V.querySelectorAll('.xo button').forEach(x=>x.disabled=true);act('xo:'+b.dataset.x)}};
   return;
  }
  if(v.kind==='info'){V.innerHTML=`<div class="big" style="font-size:clamp(30px,8vw,52px)">${esc(v.title||'')}</div><p class="meta">${esc(v.text||'')}</p>`;return}
