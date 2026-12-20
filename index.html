@@ -50,14 +50,14 @@ nav a.l{color:var(--ink);text-decoration:none;font-weight:700;padding:8px}
 </style>
 <nav><div class="wrap">
   <a class="logo" href="#top" dir="ltr"><span>RN</span><small>COMBO</small></a>
-  <div style="display:flex;align-items:center;gap:4px"><button class="b-ghost hide" id="ownBtn" style="min-height:40px;padding:4px 12px">👑 المالك</button><a class="l" href="#games">الألعاب</a><button class="b-hot" id="navJoin" style="min-height:40px;padding:4px 14px">ادخل برمز</button></div>
+  <div style="display:flex;align-items:center;gap:4px"><button class="b-ghost hide" id="ownBtn" style="min-height:40px;padding:4px 12px">👑 المالك</button><a class="l" href="#games">الألعاب</a><button class="b-hot" id="navJoin" style="min-height:40px;padding:4px 14px">انضم لغرفة</button></div>
 </div></nav>
 <header class="hero" id="top"><div class="wrap">
   <div>
     <div class="tag">PLAY . LEARN . WIN</div>
     <h1>سهرتك أحلى<br>لمّا الكل يلعب</h1>
-    <p>ألعاب جماعية سريعة بالعربي: اجمع أصحابك حول شاشة وحدة، أو خلّ شات بثّك يتنافس بالكتابة. بدون تحميل وبدون تسجيل.</p>
-    <div class="cta"><button class="b-mint" onclick="document.getElementById('games').scrollIntoView({behavior:'smooth'})">اختر لعبة</button><button class="b-ghost" id="heroJoin">ادخل برمز</button></div>
+    <p>ألعاب جماعية سريعة بالعربي: اجمع أصحابك حول شاشة وحدة، أو خلّ شات بثّك يتنافس بالكتابة. بدون تحميل ولا حسابات: تفعّلها بكود مرة وحدة، وأصحابك يدخلون غرفتك ويلعبون معك مجاناً.</p>
+    <div class="cta"><button class="b-mint" onclick="document.getElementById('games').scrollIntoView({behavior:'smooth'})">اختر لعبة</button><button class="b-ghost" id="heroJoin">🎮 انضم لغرفة صديقك</button></div>
   </div>
   
 </div></header>
@@ -271,20 +271,20 @@ body.gated{overflow:hidden}
  <form id="gForm" class="row"><input id="gCode" dir="ltr" placeholder="RN-XXXXXX" autocomplete="off" autocapitalize="characters" aria-label="كود التفعيل" style="text-align:center;letter-spacing:.12em;font-weight:800"><button class="b-hot">تفعيل</button></form>
  <p id="gErr" class="meta" style="min-height:1.4em;color:var(--mint)"></p>
  <a class="b-ghost gbuy" href="https://salla.sa/RnCOMBO" target="_blank" rel="noopener">🛒 ما عندك كود؟ اشترِ من متجرنا</a>
- <button class="b-ghost" id="gJoin" type="button">🎮 عندك رمز غرفة من صديقك؟ ادخل والعب</button>
+ <button class="b-ghost" id="gJoin" type="button">🎮 عندك رمز غرفة من صديقك؟ انضم والعب</button>
 </div></div>
 <div id="adm" class="hide"><div class="admH"><h2>لوحة الأكواد</h2><div><button class="b-ghost" id="admR">تحديث</button> <button class="b-hot" id="admX">إغلاق</button></div></div><div id="admBody"></div></div>
 <div id="joinM" class="modal hide" role="dialog" aria-modal="true" aria-labelledby="jT"><form id="joinF">
-  <h2 id="jT">ادخل الغرفة</h2>
+  <h2 id="jT">انضم لغرفة</h2><p class="meta" style="margin:-4px 0 0;font-size:14px">اكتب الرمز اللي يطلع عند صاحب الغرفة</p>
   <input id="jCode" maxlength="4" placeholder="ABCD" autocomplete="off" dir="ltr" aria-label="رمز الغرفة">
   <input id="jName" maxlength="14" placeholder="اسمك" autocomplete="off" aria-label="اسمك">
   <p class="err" id="jErr"></p>
-  <button class="b-hot">ادخل</button><button type="button" class="b-ghost" id="jCancel">إلغاء</button>
+  <button class="b-hot">انضم ▶</button><button type="button" class="b-ghost" id="jCancel">إلغاء</button>
 </form></div>
 <button id="myPh" class="b-hot hide">📱 شاشتي كلاعب</button>
 <style>#myPh{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));z-index:69;box-shadow:0 6px 22px rgba(0,0,0,.45);min-height:42px;padding:4px 16px;font-weight:800;font-size:15px;white-space:nowrap}#myPh.turn{animation:myp2 1s ease-in-out infinite}@keyframes myp2{50%{transform:translateX(-50%) scale(1.08)}}#myPh.turn{background:var(--mint);color:var(--brand)}</style>
 <div id="phone" class="hide">
-  <div class="ph-top"><b dir="ltr">RN</b><span id="phMe"></span><span class="note" style="margin:0">نقاطك: <b id="phScore" style="font:700 18px Tajawal">٠</b></span><button class="b-ghost hide" id="phHost" style="min-height:38px;padding:2px 12px">🖥 التحكم</button><button class="b-ghost" id="phLeave" style="min-height:38px;padding:2px 12px">اطلع</button></div>
+  <div class="ph-top"><b dir="ltr">RN</b><span id="phMe"></span><span class="note" style="margin:0">نقاطك: <b id="phScore" style="font:700 18px Tajawal">٠</b></span><button class="b-ghost hide" id="phHost" style="min-height:36px;padding:2px 10px;font-size:14px;white-space:nowrap">🖥 لوحة المضيف</button><button class="b-ghost" id="phLeave" style="min-height:36px;padding:2px 10px;font-size:14px;white-space:nowrap">خروج</button></div>
   <div class="ph-main"><div id="phView"></div><div class="ph-log" id="phLog"></div></div>
   <div class="ph-chat"><div id="phMsgs" aria-live="polite"></div>
     <form id="phCF"><button type="button" class="b-ghost" id="phAuto" aria-pressed="false" aria-label="سماع تلقائي" title="سماع تلقائي">🎧</button><button type="button" class="b-mint" id="phMic" aria-label="جاوب بصوتك">🎙</button><input id="phCI" maxlength="80" placeholder="اكتب جوابك أو رسالتك" autocomplete="off" aria-label="جوابك أو رسالتك"><button class="b-hot">أرسل</button></form>
@@ -310,7 +310,7 @@ body.dock #stage,body.dock #phone{padding-bottom:64px}body.dock{padding-bottom:6
   <div class="st-top"><h2 id="stTitle"></h2><button id="stClose">رجوع</button></div>
   <div class="st-main">
     <div class="arena" id="arena"></div>
-    <div class="side"><div class="scp hide" id="scp"></div><div class="feed" id="feed"><div class="meta">هنا يظهر الشات والأحداث</div></div><form class="row hide" id="hcF"><input id="hcI" maxlength="80" placeholder="اكتب للاعبين" autocomplete="off" aria-label="رسالة للاعبين"><button class="b-hot">أرسل</button></form></div>
+    <div class="side"><div class="scp hide" id="scp"></div><div class="feed" id="feed"><div class="meta">هنا يظهر الشات والأحداث</div></div><form class="row hide" id="hcF"><input id="hcI" maxlength="80" placeholder="اكتب للاعبين" autocomplete="off" aria-label="رسالة للاعبين"><button class="b-hot">أرسل للاعبين</button></form></div>
   </div>
 </div>
 
@@ -1641,7 +1641,7 @@ async function mqClient(code){
  const wr=m=>{send(m);if(m.o==='set'&&typeof m.p==='string'&&/\/(in|players)\//.test(m.p)&&m.v!=null){setTimeout(()=>send(m),600);setTimeout(()=>send(m),1700)}};
  return api(core,wr,{kind:'mqtt',dropOnLeave:p=>send({o:'drop',p}),close:()=>{send({o:'bye'});end();setTimeout(()=>{try{cl.end()}catch(e){}},400)}});
 }
-const APPV='23';
+const APPV='24';
 /* keep screen awake while in a room */
 let WL=null;async function wake(on){try{if(on&&!WL&&navigator.wakeLock){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}else if(!on&&WL){WL.release();WL=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(R||P))wake(true)});
