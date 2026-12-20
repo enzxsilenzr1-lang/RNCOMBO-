@@ -1991,7 +1991,7 @@ function start(d){
 function toast(t){let e=$('toastE');if(!e){e=document.createElement('div');e.id='toastE';document.body.appendChild(e)}e.textContent=t;e.className='show';clearTimeout(e._t);e._t=setTimeout(()=>e.className='',2200)}
 /* ================= licence codes + owner panel (no account needed: free counter service) ================= */
 const LIC_ON=true,LIC_MAX=6,AB='https://abacus.jasoncameron.dev',ABNS='rncombo-7q2k';
-const LIC_H='fe66987f701306ffd05695fc2137a38aecb80ff13bfb41f1f6a8b9682ffc3131',LIC_P='bf80ab36a144eed74d59860a051e9c23';
+const LIC_H='8f9ff5c21fc56deb8e463933cc4accf42e6913a617ed52928b562aa6c351e93c',LIC_P='bf80ab36a144eed74d59860a051e9c23';
 const B32='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const LIC={
  async ab(op,key,tries){tries=tries||0;const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),12000);
@@ -2030,12 +2030,14 @@ async function gateInit(){
  catch(err){if(!(Date.now()-(L.at||0)<14*864e5))gateShow(true)}
 }
 $('gForm').onsubmit=async e=>{e.preventDefault();const raw=$('gCode').value.trim();if(!raw)return;const b=$('gForm').querySelector('button');b.disabled=true;$('gErr').textContent='لحظة…';
- try{if(raw.replace(/[^A-Za-z0-9]/g,'').length>12&&await pbk(raw)===LIC_H){try{localStorage.setItem('rn-owner',LIC_H)}catch(x){}$('gErr').textContent='';gateShow(false);toast('أهلاً يا المالك ✓');return}
+ try{if(!(await LIC.parse(raw))&&await pbk(raw)===LIC_H){try{localStorage.setItem('rn-owner',LIC_H)}catch(x){}$('gErr').textContent='';gateShow(false);toast('أهلاً يا المالك ✓');return}
  const r=await LIC.activate(raw);if(r.ok){$('gErr').textContent='';gateShow(false);toast('تم التفعيل ✓');if(location.search.includes('k='))history.replaceState(null,'',location.pathname)}else $('gErr').textContent=LIC.msg(r.err)}
  catch(x){$('gErr').textContent=LIC.msg('net')}finally{b.disabled=false}};
 $('gJoin').onclick=()=>openJoin('');
 /* owner panel */
-async function pbk(pw){const b=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('rn-owner:'+((String(pw).toUpperCase().replace(/[^A-Z0-9]/g,'').match(/.{1,5}/g))||[]).join('-'))));return Array.from(b,x=>x.toString(16).padStart(2,'0')).join('')}
+async function pbk(pw){const k=String(pw).toUpperCase().replace(/[^A-Z0-9]/g,'');if(k.length<6||k.length>24)return'';
+ const km=await crypto.subtle.importKey('raw',new TextEncoder().encode('rn-owner:'+k),'PBKDF2',false,['deriveBits']);
+ const b=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode('rn-owner-v2'),iterations:300000,hash:'SHA-256'},km,256));return Array.from(b,x=>x.toString(16).padStart(2,'0')).join('')}
 async function adminOpen(){$('adm').classList.remove('hide');document.body.style.overflow='hidden';const hk=decodeURIComponent(location.hash.slice(1));if(hk&&!LIC.owner()&&await pbk(hk)===LIC_H){try{localStorage.setItem('rn-owner',LIC_H)}catch(x){}history.replaceState(null,'',location.pathname+'?admin')}if(LIC.owner()){gateShow(false);adminLoad()}else $('admBody').innerHTML=adminLogin()}
 function adminLogin(){setTimeout(()=>{$('admK').focus();$('admL').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;b.textContent='لحظة…';
   const h=await pbk($('admK').value);if(h===LIC_H){try{localStorage.setItem('rn-owner',h)}catch(x){}gateShow(false);adminLoad()}else{b.disabled=false;b.textContent='دخول';$('admE').textContent='المفتاح غلط'}}},0);
