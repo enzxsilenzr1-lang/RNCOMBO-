@@ -2035,7 +2035,7 @@ $('gForm').onsubmit=async e=>{e.preventDefault();const raw=$('gCode').value.trim
  catch(x){$('gErr').textContent=LIC.msg('net')}finally{b.disabled=false}};
 $('gJoin').onclick=()=>openJoin('');
 /* owner panel */
-async function pbk(pw){const b=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('rn-owner:'+pw.trim().toUpperCase())));return Array.from(b,x=>x.toString(16).padStart(2,'0')).join('')}
+async function pbk(pw){const b=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('rn-owner:'+((String(pw).toUpperCase().replace(/[^A-Z0-9]/g,'').match(/.{1,5}/g))||[]).join('-'))));return Array.from(b,x=>x.toString(16).padStart(2,'0')).join('')}
 async function adminOpen(){$('adm').classList.remove('hide');document.body.style.overflow='hidden';const hk=decodeURIComponent(location.hash.slice(1));if(hk&&!LIC.owner()&&await pbk(hk)===LIC_H){try{localStorage.setItem('rn-owner',LIC_H)}catch(x){}history.replaceState(null,'',location.pathname+'?admin')}if(LIC.owner()){gateShow(false);adminLoad()}else $('admBody').innerHTML=adminLogin()}
 function adminLogin(){setTimeout(()=>{$('admK').focus();$('admL').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;b.textContent='لحظة…';
   const h=await pbk($('admK').value);if(h===LIC_H){try{localStorage.setItem('rn-owner',h)}catch(x){}gateShow(false);adminLoad()}else{b.disabled=false;b.textContent='دخول';$('admE').textContent='المفتاح غلط'}}},0);
