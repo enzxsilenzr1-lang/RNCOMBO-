@@ -1858,7 +1858,7 @@ async function mqClient(code){
  const wr=m=>{send(m);if(m.o==='set'&&typeof m.p==='string'&&/\/(in|players)\//.test(m.p)&&m.v!=null){setTimeout(()=>send(m),600);setTimeout(()=>send(m),1700)}};
  return api(core,wr,{kind:'mqtt',dropOnLeave:p=>send({o:'drop',p}),close:()=>{send({o:'bye'});end();setTimeout(()=>{try{cl.end()}catch(e){}},400)}});
 }
-const APPV='36';
+const APPV='37';
 /* keep screen awake while in a room */
 let WL=null;async function wake(on){try{if(on&&!WL&&navigator.wakeLock){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}else if(!on&&WL){WL.release();WL=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(R||P))wake(true)});
@@ -1995,7 +1995,7 @@ function phoneLeave(){auto=false;autoStop();if(!(P&&P.host))wake(false);
  if(P&&P.host){P.offs.forEach(f=>f());if(NET&&R)NET.remove(`rooms/${P.code}/players/${P.pid}`);P=null;phShow(false);$('myPh').classList.add('hide');renderHostPlay();return}
  voiceLeave();if(P){P.offs.forEach(f=>f());NET.remove(`rooms/${P.code}/players/${P.pid}`);NET.close();P=null}$('phone').classList.add('hide');document.body.style.overflow='';renderVoice()}
 $('phHost').onclick=()=>phShow(false);$('myPh').onclick=()=>phShow(true);
-function renderHostPlay(){const on=!!(P&&P.host);$('hostPlay').classList.toggle('hide',on);$('hpNote').textContent=on?'أنت داخل اللعب باسم '+P.name+'. اضغط «📱 شاشتي كلاعب» عشان تجاوب وتلعب.':'اكتب اسمك عشان تدخل اللعب مثلهم، وتجاوب من نفس جوالك'}
+function renderHostPlay(){const on=!!(P&&P.host);$('hcI').placeholder=on?'اكتب جوابك أو رسالتك (باسم '+P.name+')':'اكتب للاعبين';$('hostPlay').classList.toggle('hide',on);$('hpNote').textContent=on?'أنت داخل اللعب باسم '+P.name+'. اضغط «📱 شاشتي كلاعب» عشان تجاوب وتلعب.':'اكتب اسمك عشان تدخل اللعب مثلهم، وتجاوب من نفس جوالك'}
 $('hostPlay').onsubmit=async e=>{e.preventDefault();if(!R||(P&&P.host))return;const name=$('hpName').value.trim().slice(0,14);if(!name){$('hpName').focus();return}
  try{localStorage.setItem('rn-name',name)}catch(x){}
  const ps=await NET.get(`rooms/${R.code}/players`)||{};let nm=name,i=2;while(Object.values(ps).some(p=>p&&p.name===nm))nm=name+' '+ar(i++);
@@ -2120,7 +2120,7 @@ function renderScp(){
 }
 $('feed').addEventListener('click',e=>{const b=e.target.closest('.pt');if(!b||b.classList.contains('done'))return;const n=b.dataset.n;b.classList.add('done');b.textContent='✓ +١';
  if(G&&G.cur&&!G.locked&&G.chat&&leader())award(n);else{addPoint(n,1);feed(`+١ لـ ${esc(n)}`,'ok')}});
-$('hcF').onsubmit=e=>{e.preventDefault();const t=$('hcI').value.trim();if(!t)return;chatPush('المضيف',t,false);feed(`<b>المضيف</b>: ${esc(t)}`);$('hcI').value=''};
+$('hcF').onsubmit=e=>{e.preventDefault();const t=$('hcI').value.trim();if(!t)return;if(P&&P.host){onChat(P.name,t.slice(0,60))}else{chatPush('المضيف',t,false);feed(`<b>المضيف</b>: ${esc(t)}`)}$('hcI').value=''};
 
 /* ================= voice ================= */
 const V={on:false,stream:null,pcs:{},offs:[],muted:false,handled:{},members:{},lv:{},ac:null};
