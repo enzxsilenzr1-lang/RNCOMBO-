@@ -2001,7 +2001,7 @@ const LIC={
 };
 function gateShow(on){$('gate').classList.toggle('hide',!on);document.body.classList.toggle('gated',on)}
 async function gateInit(){
- if(!LIC_URL)return;
+ if(!LIC_URL){if(new URLSearchParams(location.search).has('admin')){$('adm').classList.remove('hide');document.body.style.overflow='hidden';$('admBody').innerHTML='<div class="admNew" style="margin-top:20px">لوحة الأكواد جاهزة، بس ما اشتغلت للحين. باقي خطوة ربط Google Sheets، وأول ما تخلص تشتغل هنا.</div>'}return}
  const q=new URLSearchParams(location.search);if(q.has('admin')){adminOpen();return}
  if(adminKey()){try{const r=await LIC.call({a:'list',k:adminKey()});if(r.ok){gateShow(false);return}}catch(e){gateShow(false);return}}
  const L=LIC.get();
