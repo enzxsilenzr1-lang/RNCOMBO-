@@ -2043,13 +2043,13 @@ function admNotes(){try{return JSON.parse(localStorage.getItem('rn-notes')||'{}'
 let ADM_RUN=0;
 async function adminLoad(){if(!LIC.owner()){$('admBody').innerHTML=adminLogin();return}
  const B=$('admBody'),run=++ADM_RUN;B.innerHTML='<p class="meta">لحظة…</p>';
- let N=0,so=0,sd=0;try{[N,so,sd]=[await LIC.ab('get','n'),await LIC.ab('get','site-o'),await LIC.ab('get','site-d')]}catch(e){B.innerHTML='<p class="meta">ما قدرنا نتصل. جرّب مرة ثانية</p>';return}
+ let N=0,so=0,sd=0;try{[N,so,sd]=[await LIC.ab('get','codes-n'),await LIC.ab('get','site-o'),await LIC.ab('get','site-d')]}catch(e){B.innerHTML='<p class="meta">ما قدرنا نتصل. جرّب مرة ثانية</p>';return}
  const notes=admNotes();
  B.innerHTML=`<div class="admS"><div><b>${ar(sd)}</b><span>جهاز زار الموقع</span></div><div><b>${ar(so)}</b><span>مرة انفتح الموقع</span></div><div><b>${ar(N)}</b><span>كود</span></div><div id="admFull"><b>…</b><span>كود وصل الحد</span></div></div>
  <form id="admN" class="admN"><label>كم كود؟<input type="number" min="1" max="20" value="1" id="admNn"></label><label style="flex:2">ملاحظة (اسم المشتري)<input id="admNt" maxlength="60" placeholder="اختياري"></label><button class="b-hot">➕ أكواد جديدة</button></form>
  <p class="meta" style="margin:0 0 8px;font-size:13px">كل كود يشتغل على ${ar(LIC_MAX)} أجهزة</p><div id="admNew"></div><div class="admT" id="admT">${N?'':'<p class="meta">ما فيه أكواد للحين</p>'}</div>`;
  $('admN').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;const k=Math.max(1,Math.min(20,+$('admNn').value||1)),note=$('admNt').value.trim(),out=[];
-  try{for(let i=0;i<k;i++){const n=await LIC.ab('hit','n');const c=await LIC.code(n);out.push(c);if(note){const ns=admNotes();ns[LIC.idStr(n)]=note;try{localStorage.setItem('rn-notes',JSON.stringify(ns))}catch(x){}}}}catch(x){toast('ما قدرنا نتصل')}
+  try{for(let i=0;i<k;i++){const n=await LIC.ab('hit','codes-n');const c=await LIC.code(n);out.push(c);if(note){const ns=admNotes();ns[LIC.idStr(n)]=note;try{localStorage.setItem('rn-notes',JSON.stringify(ns))}catch(x){}}}}catch(x){toast('ما قدرنا نتصل')}
   await adminLoad();if(out.length)$('admNew').innerHTML=`<div class="admNew">الأكواد الجديدة: <b dir="ltr">${out.join(' · ')}</b></div>`};
  let full=0;const T=$('admT');
  for(let n=N;n>=1;n--){if(run!==ADM_RUN)return;const id=LIC.idStr(n),code=await LIC.code(n);
