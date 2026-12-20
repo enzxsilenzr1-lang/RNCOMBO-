@@ -2043,7 +2043,7 @@ function admNotes(){try{return JSON.parse(localStorage.getItem('rn-notes')||'{}'
 let ADM_RUN=0;
 async function adminLoad(){if(!LIC.owner()){$('admBody').innerHTML=adminLogin();return}
  const B=$('admBody'),run=++ADM_RUN;B.innerHTML='<p class="meta">لحظة…</p>';
- let N=0,so=0,sd=0;try{[N,so,sd]=[await LIC.ab('get','codes-n'),await LIC.ab('get','site-o'),await LIC.ab('get','site-d')]}catch(e){B.innerHTML='<p class="meta">ما قدرنا نتصل. جرّب مرة ثانية</p>';return}
+ let N=0,so=0,sd=0;try{[N,so,sd]=[await LIC.ab('get','codes-n'),await LIC.ab('get','site-o'),await LIC.ab('get','site-d')]}catch(e){B.innerHTML='<p class="meta">ما قدرنا نتصل. جرّب مرة ثانية</p><p class="meta" dir="ltr" style="font-size:11px">'+esc(String(e&&e.message||e))+'</p>';return}
  const notes=admNotes();
  B.innerHTML=`<div class="admS"><div><b>${ar(sd)}</b><span>جهاز زار الموقع</span></div><div><b>${ar(so)}</b><span>مرة انفتح الموقع</span></div><div><b>${ar(N)}</b><span>كود</span></div><div id="admFull"><b>…</b><span>كود وصل الحد</span></div></div>
  <form id="admN" class="admN"><label>كم كود؟<input type="number" min="1" max="20" value="1" id="admNn"></label><label style="flex:2">ملاحظة (اسم المشتري)<input id="admNt" maxlength="60" placeholder="اختياري"></label><button class="b-hot">➕ أكواد جديدة</button></form>
