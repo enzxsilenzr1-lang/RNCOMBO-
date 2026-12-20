@@ -244,7 +244,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
   <button class="b-hot">ادخل</button><button type="button" class="b-ghost" id="jCancel">إلغاء</button>
 </form></div>
 <button id="myPh" class="b-hot hide">📱 شاشتي كلاعب</button>
-<style>#myPh{position:fixed;inset-inline-start:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:69;box-shadow:0 6px 22px rgba(0,0,0,.45);min-height:48px;padding:6px 18px;font-weight:800}#myPh.turn{background:var(--mint);color:var(--brand);animation:myp 1s ease-in-out infinite}@keyframes myp{50%{transform:scale(1.08)}}</style>
+<style>#myPh{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));z-index:69;box-shadow:0 6px 22px rgba(0,0,0,.45);min-height:42px;padding:4px 16px;font-weight:800;font-size:15px;white-space:nowrap}#myPh.turn{animation:myp2 1s ease-in-out infinite}@keyframes myp2{50%{transform:translateX(-50%) scale(1.08)}}#myPh.turn{background:var(--mint);color:var(--brand)}</style>
 <div id="phone" class="hide">
   <div class="ph-top"><b dir="ltr">RN</b><span id="phMe"></span><span class="note" style="margin:0">نقاطك: <b id="phScore" style="font:700 18px Tajawal">٠</b></span><button class="b-ghost hide" id="phHost" style="min-height:38px;padding:2px 12px">🖥 التحكم</button><button class="b-ghost" id="phLeave" style="min-height:38px;padding:2px 12px">اطلع</button></div>
   <div class="ph-main"><div id="phView"></div><div class="ph-log" id="phLog"></div></div>
@@ -1349,6 +1349,13 @@ async function mqClient(code){
  const wr=m=>{send(m);if(m.o==='set'&&typeof m.p==='string'&&/\/(in|players)\//.test(m.p)&&m.v!=null){setTimeout(()=>send(m),600);setTimeout(()=>send(m),1700)}};
  return api(core,wr,{kind:'mqtt',dropOnLeave:p=>send({o:'drop',p}),close:()=>{send({o:'bye'});end();setTimeout(()=>{try{cl.end()}catch(e){}},400)}});
 }
+const APPV='15';
+/* keep screen awake while in a room */
+let WL=null;async function wake(on){try{if(on&&!WL&&navigator.wakeLock){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}else if(!on&&WL){WL.release();WL=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(R||P))wake(true)});
+/* new version banner */
+async function checkVer(){try{const t=await (await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text();const m=/const APPV='(\d+)'/.exec(t);if(m&&m[1]!==APPV&&!document.getElementById('updB')){const b=document.createElement('button');b.id='updB';b.className='b-hot';b.textContent='🔄 فيه تحديث جديد للموقع، اضغط هنا';b.style.cssText='position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:200;box-shadow:0 6px 22px rgba(0,0,0,.5)';b.onclick=()=>location.reload();document.body.appendChild(b)}}catch(e){}}
+setTimeout(checkVer,4000);setInterval(checkVer,120000);
 let NETKIND='local';
 const netReady=(async()=>{
  if(window.RN_FIREBASE){
@@ -1380,12 +1387,12 @@ async function createRoom(){
  }else $('netNote').textContent=NET.kind==='local'?demoNote:'';
  $('mkRoom').disabled=false;
  R={code,players:[],seen:{},offs:[],chat:[]};
- await NET.set('rooms/'+code,{meta:{at:Date.now()},view:{kind:'wait',id:'0'},scores:S.scores});
+ wake(true);await NET.set('rooms/'+code,{meta:{at:Date.now(),v:APPV},view:{kind:'wait',id:'0'},scores:S.scores});
  R.offs.push(NET.on(`rooms/${code}/players`,v=>{R.players=Object.entries(v||{}).map(([pid,p])=>({pid,name:String((p&&p.name)||'').slice(0,16)})).filter(p=>p.name);renderRoom()}));
  R.offs.push(NET.on(`rooms/${code}/in`,v=>{for(const[pid,x]of Object.entries(v||{})){if(!x)continue;const sk=R.seen[pid]||(R.seen[pid]=[]);if(sk.includes(x.k))continue;sk.push(x.k);if(sk.length>40)sk.shift();if(x.v==='sec?'){if(R.sec&&R.sec[pid])NET.set(`rooms/${R.code}/secret/${pid}`,R.sec[pid]);continue}const p=R.players.find(q=>q.pid===pid);if(p)onChat(p.name,String(x.v).slice(0,60))}}));
  renderRoom();renderVoice();renderHostPlay();
 }
-function closeRoom(){if(!R)return;if(P&&P.host)phoneLeave();voiceLeave();R.offs.forEach(f=>f());NET.remove('rooms/'+R.code);NET.close();R=null;renderRoom();renderVoice()}
+function closeRoom(){if(!R)return;wake(false);if(P&&P.host)phoneLeave();voiceLeave();R.offs.forEach(f=>f());NET.remove('rooms/'+R.code);NET.close();R=null;renderRoom();renderVoice()}
 function joinUrl(code){const u=new URL(location.href);u.hash='';u.search='?r='+code;return u.href}
 function renderRoom(){
  $('roomNone').classList.toggle('hide',!!R);$('roomOn').classList.toggle('hide',!R);
@@ -1418,6 +1425,7 @@ $('joinF').onsubmit=async e=>{
   if(!NET){NET=makeNet();meta=await NET.get(`rooms/${code}/meta`)}}
  else meta=await NET.get(`rooms/${code}/meta`);
  btn.disabled=false;btn.textContent='ادخل';
+ if(meta&&meta.v&&meta.v!==APPV){let tried=0;try{tried=+sessionStorage.getItem('rn-vr')||0}catch(e){}if(tried<2){try{sessionStorage.setItem('rn-vr',tried+1);localStorage.setItem('rn-name',name)}catch(e){}$('jErr').textContent='جاري تحديث الموقع…';const u=new URL(location.href);u.search='?r='+code+'&u='+Date.now();location.replace(u.href);return}}
  if(!meta){$('jErr').textContent=NET.kind!=='local'?'ما لقينا غرفة بهالرمز':'ما لقينا غرفة بهالرمز. تأكد إن المضيف فاتح الغرفة.';return}
  let pid;try{pid=sessionStorage.getItem('rn-pid')}catch(e){}
  if(!pid){pid=Math.random().toString(36).slice(2,10);try{sessionStorage.setItem('rn-pid',pid)}catch(e){}}
@@ -1428,7 +1436,7 @@ $('joinF').onsubmit=async e=>{
  $('joinM').classList.add('hide');attachPhone(code,pid,nm,false);
 };
 function phShow(on){$('phone').classList.toggle('hide',!on);document.body.style.overflow=on?'hidden':'';$('myPh').classList.toggle('hide',on||!(P&&P.host))}
-function attachPhone(code,pid,nm,host){
+function attachPhone(code,pid,nm,host){wake(true);
  P={code,pid,name:nm,vid:null,offs:[],host};
  phShow(true);$('phHost').classList.toggle('hide',!host);
  $('phMe').textContent=nm;renderVoice();
@@ -1473,7 +1481,7 @@ $('phMic').onclick=()=>{
  try{rec.start()}catch(e){rec=null;$('phMic').classList.remove('rec')}
 };
 function phoneEnd(){if(!P)return;$('phView').innerHTML='<div class="big" style="font-size:36px">انتهت الغرفة</div><p class="meta">المضيف سكّر الغرفة.</p>';}
-function phoneLeave(){auto=false;autoStop();
+function phoneLeave(){auto=false;autoStop();if(!(P&&P.host))wake(false);
  if(P&&P.host){P.offs.forEach(f=>f());if(NET&&R)NET.remove(`rooms/${P.code}/players/${P.pid}`);P=null;phShow(false);$('myPh').classList.add('hide');renderHostPlay();return}
  voiceLeave();if(P){P.offs.forEach(f=>f());NET.remove(`rooms/${P.code}/players/${P.pid}`);NET.close();P=null}$('phone').classList.add('hide');document.body.style.overflow='';renderVoice()}
 $('phHost').onclick=()=>phShow(false);$('myPh').onclick=()=>phShow(true);
@@ -1676,7 +1684,7 @@ function start(d){
  try{const saved=JSON.parse(localStorage.getItem('wanasa')||'null');if(saved)S=Object.assign(S,saved)}catch(e){}
  if(d&&d.S)S=Object.assign(S,d.S);
  renderGrid();renderPlayers();renderBoard();setMode(S.mode);if(S.channel)$('twCh').value=S.channel;
- try{const r=new URLSearchParams(location.search).get('r')||(location.hash.match(/^#r-([A-Za-z]{4})$/)||[])[1];if(r)openJoin(r.toUpperCase())}catch(e){}
+ try{const r=new URLSearchParams(location.search).get('r')||(location.hash.match(/^#r-([A-Za-z]{4})$/)||[])[1];if(r){openJoin(r.toUpperCase());if(new URLSearchParams(location.search).get('u')&&$('jName').value)setTimeout(()=>$('joinF').requestSubmit(),300)}}catch(e){}
 }
 window.claude?.hot?.snapshot?.(()=>({S}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
