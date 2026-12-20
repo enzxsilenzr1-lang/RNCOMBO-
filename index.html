@@ -1641,7 +1641,7 @@ async function mqClient(code){
  const wr=m=>{send(m);if(m.o==='set'&&typeof m.p==='string'&&/\/(in|players)\//.test(m.p)&&m.v!=null){setTimeout(()=>send(m),600);setTimeout(()=>send(m),1700)}};
  return api(core,wr,{kind:'mqtt',dropOnLeave:p=>send({o:'drop',p}),close:()=>{send({o:'bye'});end();setTimeout(()=>{try{cl.end()}catch(e){}},400)}});
 }
-const APPV='22';
+const APPV='23';
 /* keep screen awake while in a room */
 let WL=null;async function wake(on){try{if(on&&!WL&&navigator.wakeLock){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}else if(!on&&WL){WL.release();WL=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(R||P))wake(true)});
@@ -2083,12 +2083,21 @@ $('admR').onclick=()=>adminLoad();
 /* owner quick menu */
 function ownRefresh(){$('ownBtn').classList.toggle('hide',!LIC.owner())}
 function ownMenu(){$('adm').classList.remove('hide');document.body.style.overflow='hidden';
- $('admBody').innerHTML=`<div class="ownM"><button class="ownT" id="ownAdd"><span>➕</span><b>إضافة كود</b><small>كود جديد لمشتري</small></button><button class="ownT" id="ownStat"><span>👥</span><b>كم شخص دخل موقعي</b><small>الزوار ومرات الفتح</small></button></div>
+ $('admBody').innerHTML=`<div class="ownM"><button class="ownT" id="ownAdd"><span>➕</span><b>إضافة كود</b><small>كود جديد لمشتري</small></button><button class="ownT" id="ownStat"><span>👥</span><b>كم شخص دخل موقعي</b><small>الزوار ومرات الفتح</small></button><button class="ownT" id="ownSalla" style="grid-column:1/-1;flex-direction:row;justify-content:center;padding:16px"><span style="font-size:30px">🛒</span><b>دفعة أكواد لمتجر سلة</b></button></div>
  <button class="b-ghost" id="ownAll" style="width:100%;margin-top:12px">📋 كل الأكواد وتفاصيلها</button>
  <div class="admN" style="margin-top:12px;justify-content:space-between;align-items:center"><span id="ownCnt">👑 الملاك: …</span><button class="b-ghost" id="ownKick" style="min-height:40px">شيل كل الملاك غيري</button></div>`;
- $('ownAdd').onclick=ownAdd;$('ownStat').onclick=ownStats;$('ownAll').onclick=()=>adminLoad();
+ $('ownAdd').onclick=ownAdd;$('ownStat').onclick=ownStats;$('ownSalla').onclick=ownSalla;$('ownAll').onclick=()=>adminLoad();
  (async()=>{try{const e=await LIC.ab('get','own-ep'),n=await LIC.ab('get','own-'+e);if($('ownCnt'))$('ownCnt').textContent=`👑 عدد أجهزة الملاك: ${ar(n)}`}catch(x){}})();
  $('ownKick').onclick=async()=>{if(!confirm('أكيد؟ أي جهاز ثاني داخل كمالك بيطلع، وأنت بتظل مالك'))return;try{await LIC.ab('hit','own-ep');await LIC.ownJoin();toast('تم، أنت المالك الوحيد الحين ✓');ownMenu()}catch(x){toast('ما قدرنا نتصل')}}}
+
+function ownSalla(){const B=$('admBody');B.innerHTML=ownBack()+`<div class="admN" style="flex-direction:column;align-items:stretch"><h3 style="margin:0">دفعة أكواد لسلة</h3>
+ <p class="meta" style="margin:0;font-size:13px">سوّ مجموعة أكواد وانسخها كلها، والصقها في منتج «بطاقة رقمية» في سلة. كل مشتري ياخذ كود تلقائي.</p>
+ <label>كم كود؟<input type="number" id="osN" min="1" max="50" value="20"></label><button class="b-hot" id="osGo" style="min-height:52px;font-size:18px">🛒 سوّ الأكواد</button></div><div id="osR"></div>`;
+ $('ownBk').onclick=ownMenu;$('osGo').onclick=async()=>{const b=$('osGo'),k=Math.max(1,Math.min(50,+$('osN').value||1)),out=[];b.disabled=true;
+  try{for(let i=0;i<k;i++){b.textContent=`لحظة… ${ar(i)} / ${ar(k)}`;const n=await LIC.ab('hit','codes-n');out.push(await LIC.code(n));const ns=admNotes();ns[LIC.idStr(n)]='سلة';try{localStorage.setItem('rn-notes',JSON.stringify(ns))}catch(x){}}}catch(x){toast('انقطع الاتصال، انسخ اللي طلع')}
+  b.disabled=false;b.textContent='🛒 سوّ دفعة ثانية';if(!out.length)return;const txt=out.join('\n');
+  $('osR').innerHTML=`<div class="ownC"><small>${ar(out.length)} كود جاهز</small><textarea readonly dir="ltr" style="width:100%;min-height:180px;font:700 16px monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px">${txt}</textarea><button class="b-hot" id="osCp" style="width:100%">📋 نسخ كل الأكواد</button></div>`;
+  $('osCp').onclick=()=>{(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('انتسخت كل الأكواد ✓'),()=>{const t=$('osR').querySelector('textarea');t.select();document.execCommand('copy');toast('انتسخت ✓')})}}}
 function ownBack(){return'<button class="b-ghost" id="ownBk" style="margin-bottom:12px">→ رجوع</button>'}
 function ownAdd(){const B=$('admBody');B.innerHTML=ownBack()+`<div class="admN" style="flex-direction:column;align-items:stretch"><h3 style="margin:0">إضافة كود</h3><label>اسم المشتري (اختياري)<input id="oaN" maxlength="60" placeholder="مثلاً: أبو فهد"></label><button class="b-hot" id="oaGo" style="min-height:52px;font-size:18px">➕ سوّ الكود</button></div><div id="oaR"></div>`;
  $('ownBk').onclick=ownMenu;$('oaGo').onclick=async()=>{const b=$('oaGo');b.disabled=true;b.textContent='لحظة…';
