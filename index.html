@@ -485,13 +485,16 @@ function openGame(id){
  if(g.quiz)startQuiz(id);else if(LIM[id]&&S.mode!=='stream')chooser(id);else({hl:startHL,bomb:startBomb,spy:startSpy,near:startNear,wheel:startWheel,ludo:startLudo,bara:startBara,xo:startXO,pool:startPool,bowl:startBowl})[id]();
 }
 $('stClose').onclick=()=>{stop();SEL=null;pub({kind:'wait'});$('stage').classList.add('hide');document.body.style.overflow=''};
+/* while a question or guess round is open, answers stay hidden from the other players */
+const ansOpen=()=>!!(G&&((G.cur&&!G.locked)||(G.guesses&&!G.done)));
+const hidA=(m)=>S.mode!=='stream'&&!leader()&&ansOpen()?'🤫 جاوب':m;
 function onChat(user,msg){
  const open=!$('stage').classList.contains('hide');let voice=false;
  const vm=/^v:([fi]):([\s\S]*)$/.exec(msg);
  if(vm){const fin=vm[1]==='f',alts=vm[2].split('|').map(x=>x.trim()).filter(Boolean).slice(0,4);if(!alts.length)return;
   const cur=open&&G&&G.cur&&!G.locked&&!leader()?G.cur:null,hit=cur&&alts.find(a=>isRight(cur,a));
   if(hit)msg=hit;else if(fin)msg=alts[0];else return;voice=true;}
- if(S.mode==='online'&&!/^(box|ludo|xo|pool|bowl|bara):/.test(msg))chatPush(user,(voice?'🎙 ':'')+msg,open&&G&&G.cur&&!G.locked&&isRight(G.cur,msg));
+ if(S.mode==='online'&&!/^(box|ludo|xo|pool|bowl|bara):/.test(msg))chatPush(user,(voice?'🎙 ':'')+msg,open&&ansOpen());
  if(open&&G&&G.chat)G.chat(user,msg);
  else if(!$('stage').classList.contains('hide'))feed(`<b>${esc(user)}</b>: ${esc(msg)}`);
 }
@@ -523,8 +526,8 @@ function runQuiz(id,mode){
  G={id,mode,order,round:0,total:mode==='turns'?Math.min(30,order.length*3):10,cur:null,left:0,locked:false};
  G.chat=(u,m)=>{
   const ok=G.cur&&!G.locked&&isRight(G.cur,m);
-  if(G.mode==='turns'&&u!==G.who){feed(chatLine(u,m)+(ok?' <span class="meta">(مو دوره)</span>':''));return}
-  feed(chatLine(u,m)+(leader()&&ok?' <span class="ok">✓ صح</span>':G.mode==='turns'&&G.cur&&!G.locked&&!ok?' <span class="meta">✗</span>':''));
+  if(G.mode==='turns'&&u!==G.who){feed(chatLine(u,hidA(m))+(ok?' <span class="meta">(مو دوره)</span>':''));return}
+  feed(chatLine(u,ok?m:hidA(m))+(leader()&&ok?' <span class="ok">✓ صح</span>':G.mode==='turns'&&G.cur&&!G.locked&&!ok?' <span class="meta">✗</span>':''));
   if(!leader()&&ok)award(u)};
  nextQ();
 }
@@ -1858,7 +1861,7 @@ async function mqClient(code){
  const wr=m=>{send(m);if(m.o==='set'&&typeof m.p==='string'&&/\/(in|players)\//.test(m.p)&&m.v!=null){setTimeout(()=>send(m),600);setTimeout(()=>send(m),1700)}};
  return api(core,wr,{kind:'mqtt',dropOnLeave:p=>send({o:'drop',p}),close:()=>{send({o:'bye'});end();setTimeout(()=>{try{cl.end()}catch(e){}},400)}});
 }
-const APPV='37';
+const APPV='38';
 /* keep screen awake while in a room */
 let WL=null;async function wake(on){try{if(on&&!WL&&navigator.wakeLock){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}else if(!on&&WL){WL.release();WL=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(R||P))wake(true)});
@@ -2102,7 +2105,7 @@ function phoneView(v){
 function clearChat(){$('feed').innerHTML='';if(R&&NET){R.chat=[];NET.set(`rooms/${R.code}/chat`,[]);renderRChat()}}
 function chatPush(name,text,masked){
  if(!R||!NET)return;R.chat=R.chat||[];
- R.chat.push({n:String(name).slice(0,16),t:masked?'🤫 أرسل جواب':String(text).slice(0,80),s:name==='المضيف'?1:0});
+ R.chat.push({n:String(name).slice(0,16),t:masked?'🤫 جاوب':String(text).slice(0,80),s:name==='المضيف'?1:0});
  if(R.chat.length>30)R.chat=R.chat.slice(-30);
  NET.set(`rooms/${R.code}/chat`,R.chat);renderRChat();
 }
