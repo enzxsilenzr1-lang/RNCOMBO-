@@ -2030,7 +2030,8 @@ async function gateInit(){
  catch(err){if(!(Date.now()-(L.at||0)<14*864e5))gateShow(true)}
 }
 $('gForm').onsubmit=async e=>{e.preventDefault();const raw=$('gCode').value.trim();if(!raw)return;const b=$('gForm').querySelector('button');b.disabled=true;$('gErr').textContent='لحظة…';
- try{const r=await LIC.activate(raw);if(r.ok){$('gErr').textContent='';gateShow(false);toast('تم التفعيل ✓');if(location.search.includes('k='))history.replaceState(null,'',location.pathname)}else $('gErr').textContent=LIC.msg(r.err)}
+ try{if(raw.replace(/[^A-Za-z0-9]/g,'').length>12&&await pbk(raw)===LIC_H){try{localStorage.setItem('rn-owner',LIC_H)}catch(x){}$('gErr').textContent='';gateShow(false);toast('أهلاً يا المالك ✓');return}
+ const r=await LIC.activate(raw);if(r.ok){$('gErr').textContent='';gateShow(false);toast('تم التفعيل ✓');if(location.search.includes('k='))history.replaceState(null,'',location.pathname)}else $('gErr').textContent=LIC.msg(r.err)}
  catch(x){$('gErr').textContent=LIC.msg('net')}finally{b.disabled=false}};
 $('gJoin').onclick=()=>openJoin('');
 /* owner panel */
