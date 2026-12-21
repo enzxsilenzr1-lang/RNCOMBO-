@@ -75,9 +75,16 @@ nav a.l{color:var(--ink);text-decoration:none;font-weight:700;padding:8px}
 .hero svg.art{width:100%;height:auto;display:block}
 @media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.hero svg.art{max-height:300px}}
 </style>
+<div class="modal hide" id="rankM" role="dialog" aria-modal="true" aria-label="التصنيف"><div class="box rankbox">
+ <button class="b-ghost rkx" id="rkClose" aria-label="سكّر">✕</button>
+ <div class="rkme" id="rkMe"></div>
+ <h3 style="margin:14px 0 6px">🏆 ترتيب اللاعبين</h3>
+ <div id="rkList" class="rklist"><p class="meta">لحظة…</p></div>
+ <p class="meta" style="font-size:12px;margin-top:8px">النقاط تنحسب لما تلعب أونلاين في غرفة وتفوز. الموقع يعرفك من جهازك.</p>
+</div></div>
 <nav><div class="wrap">
   <a class="logo" href="#top" dir="ltr"><span>RN</span><small>COMBO</small></a>
-  <div style="display:flex;align-items:center;gap:4px"><button class="b-ghost hide" id="ownBtn" style="min-height:40px;padding:4px 12px">👑 المالك</button><a class="l" href="#games">الألعاب</a><button class="b-hot" id="navJoin" style="min-height:40px;padding:4px 14px">انضم لغرفة</button></div>
+  <div style="display:flex;align-items:center;gap:4px"><button class="b-ghost hide" id="ownBtn" style="min-height:40px;padding:4px 12px">👑 المالك</button><button class="b-ghost" id="rankBtn" style="min-height:40px;padding:4px 12px" aria-label="تصنيفي وترتيب اللاعبين">🏆 <span id="rankMe">التصنيف</span></button><a class="l" href="#games">الألعاب</a><button class="b-hot" id="navJoin" style="min-height:40px;padding:4px 14px">انضم لغرفة</button></div>
 </div></nav>
 <header class="hero" id="top"><div class="wrap">
   <div>
@@ -267,6 +274,18 @@ body.gated{overflow:hidden}
 .ppull input::-webkit-slider-thumb{width:34px;height:34px}
 .hostme{margin:12px auto 0;max-width:560px;width:100%;border:2px dashed #e9b872;border-radius:18px;padding:10px 12px;background:rgba(42,8,7,.6)}.hostme.hide{display:none}
 .hmh{font-weight:800;font-size:14px;color:var(--mint);text-align:center;margin-bottom:6px}
+.rankbox{background:var(--card);border-radius:24px;padding:22px;max-width:520px;width:100%;max-height:84dvh;overflow:auto;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.rkx{position:absolute;top:10px;left:10px;min-height:36px!important;padding:0 12px!important}
+.rkme{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding-top:6px}
+.rkav{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;font-size:46px;background:radial-gradient(circle at 35% 30%,#7a1a12,#2a0807);border:4px solid var(--tc,#e9b872);box-shadow:0 0 22px var(--tc,#e9b872)}
+.rktier{font-weight:900;font-size:20px;color:var(--tc,#e9b872)}
+.rkbar{width:100%;max-width:340px;height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}.rkbar i{display:block;height:100%;background:var(--tc,#e9b872);border-radius:99px}
+.rkst{display:flex;gap:10px;justify-content:center;width:100%}.rkst div{flex:1;max-width:120px;border:1px solid var(--line);border-radius:12px;padding:6px}.rkst b{display:block;font-size:22px}.rkst small{color:var(--mute);font-size:12px}
+.rkname{display:flex;gap:6px;width:100%;max-width:340px}.rkname input{flex:1}
+.rklist{display:flex;flex-direction:column;gap:6px}
+.rkrow{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:7px 12px}.rkrow.me{border-color:var(--mint);background:rgba(233,184,114,.12)}
+.rkrow .n{width:30px;font-weight:900;color:var(--mute)}.rkrow .nm{flex:1;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rkrow .pt{font-weight:900;color:var(--mint)}
+.rkhi{position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:300;white-space:nowrap;background:linear-gradient(135deg,#f3cf8e,#d9a05a);color:#2a0807;font-weight:900;padding:10px 18px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.45);animation:fwpop .45s cubic-bezier(.2,1.6,.4,1);transition:opacity .5s}
 .pteams{display:flex;gap:8px;justify-content:center;width:100%;max-width:640px;margin:0 auto}.pt{flex:1;border:1px solid var(--line);border-radius:12px;padding:5px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;opacity:.75;min-width:0}.pt.on{opacity:1;border-color:var(--mint);box-shadow:0 0 0 2px rgba(233,184,114,.25)}.pt.win{background:rgba(233,184,114,.15)}.pt b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}.pt small{color:var(--mute);font-size:12px}
 .pbs{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;min-height:18px}.pbs i{font-style:normal;width:17px;height:17px;border-radius:50%;background:var(--c);color:#111;font-size:9px;font-weight:800;display:grid;place-items:center;box-shadow:inset -2px -2px 3px rgba(0,0,0,.35)}.pbs i.st{background:linear-gradient(#fbf8f0 0 24%,var(--c) 24% 76%,#fbf8f0 76%)}
 .ptm{font-size:.75em;color:var(--mint);white-space:nowrap}.ptm.hot{color:#ff7a6b;animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.45}}.pcom{font-weight:700;color:var(--ink)!important;min-height:1.4em}
@@ -499,6 +518,35 @@ $('stClose').onclick=()=>{stop();SEL=null;pub({kind:'wait'});$('stage').classLis
 /* while a question or guess round is open, answers stay hidden from the other players */
 const ansOpen=()=>!!(G&&((G.cur&&!G.locked)||(G.guesses&&!G.done)));
 const hidA=(m)=>S.mode!=='stream'&&!leader()&&ansOpen()?'🤫 جاوب':m;
+/* ---- player profile & ranking: the device remembers you; points you win in rooms count toward your tier ---- */
+const TIERS=[[0,'مبتدئ','🥚','#b9a58c'],[20,'برونزي','🥉','#cd7f32'],[100,'فضي','🥈','#d8dde3'],[300,'ذهبي','🥇','#f3c94e'],[800,'ماسي','💎','#6fd3ff'],[2000,'أسطورة','👑','#ff9b3d']];
+const tierOf=p=>{let t=TIERS[0],nx=null;for(let i=0;i<TIERS.length;i++)if(p>=TIERS[i][0]){t=TIERS[i];nx=TIERS[i+1]||null}return{min:t[0],name:t[1],em:t[2],col:t[3],next:nx}};
+const PROF={
+ get(){let p=null;try{p=JSON.parse(localStorage.getItem('rn-prof')||'null')}catch(e){}if(!p||!p.id)p={id:'u'+Math.random().toString(36).slice(2,12),pts:0,wins:0,visits:0,since:Date.now()};
+  try{const n=localStorage.getItem('rn-name');if(n&&!p.n)p.n=n}catch(e){}return p},
+ put(p){try{localStorage.setItem('rn-prof',JSON.stringify(p));if(p.n)localStorage.setItem('rn-name',p.n)}catch(e){}PROF.ui();PROF.push()},
+ add(n){if(!(n>0))return;const p=PROF.get(),before=tierOf(p.pts);p.pts+=n;if(n>=3)p.wins=(p.wins||0)+1;PROF.put(p);const after=tierOf(p.pts);if(after.name!==before.name)PROF.hi(`🎉 مبروك! صرت ${after.em} ${after.name}`)},
+ name(n){n=String(n||'').trim().slice(0,14);if(!n)return;const p=PROF.get();if(p.n!==n){p.n=n;PROF.put(p)}},
+ ui(){const p=PROF.get(),t=tierOf(p.pts),el=$('rankMe');if(el)el.textContent=p.n?`${t.em} ${t.name}`:'التصنيف';const b=$('rankBtn');if(b)b.style.whiteSpace='nowrap'},
+ hi(txt){const d=document.createElement('div');d.className='rkhi';d.textContent=txt;document.body.appendChild(d);setTimeout(()=>{d.style.opacity='0'},3200);setTimeout(()=>d.remove(),3800)},
+ _t:null,push(){clearTimeout(PROF._t);PROF._t=setTimeout(async()=>{const p=PROF.get();if(!p.n||!(p.pts>0))return;try{const c=await lbConn();c.publish(LBT+p.id,JSON.stringify({n:p.n,p:p.pts,w:p.wins||0,at:Date.now()}),{retain:true,qos:0})}catch(e){}},2500)}};
+const LBT='rncombo/lb/v1/';let lbC=null;
+async function lbConn(){if(lbC&&lbC.connected)return lbC;if(typeof mqtt==='undefined')throw 0;lbC=await mqConnect();return lbC}
+async function lbLoad(){const c=await lbConn(),got={};const h=(tp,buf)=>{if(!String(tp).startsWith(LBT))return;const m=pj(buf);if(m&&m.n&&m.p>0)got[String(tp).slice(LBT.length)]={n:String(m.n).slice(0,14),p:Math.min(1e7,+m.p||0),w:+m.w||0}};
+ c.on('message',h);await new Promise(r=>c.subscribe(LBT+'+',{qos:0},()=>r()));await new Promise(r=>setTimeout(r,1800));c.removeListener('message',h);try{c.unsubscribe(LBT+'+')}catch(e){}return got}
+function rankOpen(){const M=$('rankM');M.classList.remove('hide');rankMe();$('rkList').innerHTML='<p class="meta">لحظة… نجيب الترتيب</p>';
+ lbLoad().catch(()=>({})).then(all=>{const me=PROF.get();if(me.n&&me.pts>0)all[me.id]={n:me.n,p:me.pts,w:me.wins||0};const L=Object.entries(all).sort((a,b)=>b[1].p-a[1].p);
+  if(!L.length){$('rkList').innerHTML='<p class="meta">ما فيه أحد بالترتيب للحين. العب أونلاين واجمع نقاط وكن أول واحد! 🏆</p>';return}
+  const pos=L.findIndex(([id])=>id===me.id);
+  $('rkList').innerHTML=(pos>=0?`<p class="meta" style="margin:0 0 4px">ترتيبك: <b style="color:var(--mint)">#${ar(pos+1)}</b> من ${ar(L.length)} لاعب</p>`:'')+L.slice(0,30).map(([id,x],i)=>{const t=tierOf(x.p);return`<div class="rkrow${id===me.id?' me':''}"><span class="n">${i<3?['🥇','🥈','🥉'][i]:ar(i+1)}</span><span class="nm">${esc(x.n)}</span><span title="${t.name}">${t.em}</span><span class="pt">${ar(x.p)}</span></div>`}).join('')+(pos>=30?`<div class="rkrow me"><span class="n">${ar(pos+1)}</span><span class="nm">${esc(me.n)}</span><span>${tierOf(me.pts).em}</span><span class="pt">${ar(me.pts)}</span></div>`:'')})
+ .catch(()=>{$('rkList').innerHTML='<p class="meta">ما قدرنا نجيب الترتيب، تأكد من النت وجرّب مرة ثانية</p>'})}
+function rankMe(){const p=PROF.get(),t=tierOf(p.pts),pr=t.next?Math.round((p.pts-t.min)/(t.next[0]-t.min)*100):100;
+ $('rkMe').style.setProperty('--tc',t.col);
+ $('rkMe').innerHTML=`<div class="rkav" style="--tc:${t.col}">${t.em}</div><div class="rktier" style="--tc:${t.col}">${t.name}</div>
+ <div class="rkname"><input id="rkN" maxlength="14" placeholder="اكتب اسمك" value="${esc(p.n||'')}" aria-label="اسمك"><button class="b-hot" id="rkSave" style="min-height:40px">حفظ</button></div>
+ <div class="rkbar" style="--tc:${t.col}"><i style="width:${pr}%"></i></div><small class="meta">${t.next?`باقي ${ar(t.next[0]-p.pts)} نقطة وتصير ${t.next[2]} ${t.next[1]}`:'وصلت أعلى تصنيف! 👑'}</small>
+ <div class="rkst"><div><b>${ar(p.pts)}</b><small>نقطة</small></div><div><b>${ar(p.wins||0)}</b><small>فوز</small></div><div><b>${ar(p.visits||0)}</b><small>زيارة</small></div></div>`;
+ $('rkSave').onclick=()=>{const v=$('rkN').value.trim();if(!v){$('rkN').focus();return}PROF.name(v);rankMe();PROF.hi('تم حفظ اسمك ✓')}}
 /* spoken Arabic numbers ("خمسة وعشرين") -> "25" so voice answers match */
 function arNumW(t){const W={صفر:0,واحد:1,واحده:1,احد:1,اثنين:2,اثنان:2,ثنين:2,اثنتين:2,ثلاثه:3,ثلاث:3,تلاته:3,تلات:3,اربعه:4,اربع:4,خمسه:5,خمس:5,سته:6,ست:6,سبعه:7,سبع:7,ثمانيه:8,ثمان:8,ثماني:8,تمانيه:8,تسعه:9,تسع:9,عشره:10,عشر:10,
   احدعش:11,احدعشر:11,اثنعش:12,اثناعشر:12,اثنيعشر:12,عشرين:20,عشرون:20,ثلاثين:30,ثلاثون:30,اربعين:40,اربعون:40,خمسين:50,خمسون:50,ستين:60,ستون:60,سبعين:70,سبعون:70,ثمانين:80,ثمانون:80,تسعين:90,تسعون:90,ميه:100,مئه:100,مائه:100,ميتين:200,مئتين:200,مائتين:200,الف:1000,الفين:2000,الاف:1000,مليون:1e6};
@@ -1914,7 +1962,7 @@ async function mqClient(code){
  const wr=m=>{send(m);if(m.o==='set'&&typeof m.p==='string'&&/\/(in|players)\//.test(m.p)&&m.v!=null){setTimeout(()=>send(m),600);setTimeout(()=>send(m),1700)}};
  return api(core,wr,{kind:'mqtt',dropOnLeave:p=>send({o:'drop',p}),close:()=>{send({o:'bye'});end();setTimeout(()=>{try{cl.end()}catch(e){}},400)}});
 }
-const APPV='42';
+const APPV='43';
 /* keep screen awake while in a room */
 let WL=null;async function wake(on){try{if(on&&!WL&&navigator.wakeLock){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}else if(!on&&WL){WL.release();WL=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(R||P))wake(true)});
@@ -1953,7 +2001,7 @@ async function createRoom(){
  $('mkRoom').disabled=false;
  R={code,players:[],seen:{},offs:[],chat:[]};
  wake(true);await NET.set('rooms/'+code,{meta:{at:Date.now(),v:APPV},view:{kind:'wait',id:'0'},scores:S.scores});
- R.offs.push(NET.on(`rooms/${code}/players`,v=>{R.players=Object.entries(v||{}).map(([pid,p])=>({pid,name:String((p&&p.name)||'').slice(0,16)})).filter(p=>p.name);renderRoom()}));
+ R.offs.push(NET.on(`rooms/${code}/players`,v=>{R.players=Object.entries(v||{}).map(([pid,p])=>({pid,name:String((p&&p.name)||'').slice(0,16),t:String((p&&p.t)||'').slice(0,4)})).filter(p=>p.name);renderRoom()}));
  R.offs.push(NET.on(`rooms/${code}/in`,v=>{for(const[pid,x]of Object.entries(v||{})){if(!x)continue;const sk=R.seen[pid]||(R.seen[pid]=[]);if(sk.includes(x.k))continue;sk.push(x.k);if(sk.length>40)sk.shift();if(x.v==='sec?'){if(R.sec&&R.sec[pid])NET.set(`rooms/${R.code}/secret/${pid}`,R.sec[pid]);continue}const p=R.players.find(q=>q.pid===pid);if(p)onChat(p.name,String(x.v).slice(0,60))}}));
  renderRoom();renderVoice();renderHostPlay();
 }
@@ -1968,8 +2016,13 @@ function renderRoom(){
  }
  $('rCount').textContent=ar(R.players.length);
  renderRChat();renderScp();
- $('rPlayers').innerHTML=R.players.map(p=>`<span class="chip" style="padding-inline-end:14px">${esc(p.name)}</span>`).join('');
+ $('rPlayers').innerHTML=R.players.map(p=>`<span class="chip" style="padding-inline-end:14px">${p.t?esc(p.t)+' ':''}${esc(p.name)}</span>`).join('');
 }
+
+$('rankBtn').onclick=rankOpen;$('rkClose').onclick=()=>$('rankM').classList.add('hide');$('rankM').onclick=e=>{if(e.target.id==='rankM')$('rankM').classList.add('hide')};
+(()=>{const p=PROF.get();let first=false;try{first=!sessionStorage.getItem('rn-vis');sessionStorage.setItem('rn-vis','1')}catch(e){}
+ if(first){p.visits=(p.visits||0)+1;try{localStorage.setItem('rn-prof',JSON.stringify(p))}catch(e){}if(p.n&&p.visits>1){const t=tierOf(p.pts);setTimeout(()=>PROF.hi(`هلا ${p.n} 👋 تصنيفك ${t.em} ${t.name}`),1200)}PROF.push()}
+ PROF.ui()})();
 $('mkRoom').onclick=createRoom;try{$('hpName').value=localStorage.getItem('rn-name')||''}catch(e){}$('endRoom').onclick=closeRoom;
 
 /* player (phone) */
@@ -1997,8 +2050,8 @@ $('joinF').onsubmit=async e=>{
  if(!pid){pid=Math.random().toString(36).slice(2,10);try{sessionStorage.setItem('rn-pid',pid)}catch(e){}}
  const ps=await NET.get(`rooms/${code}/players`)||{};let nm=name,i=2;
  while(Object.entries(ps).some(([k,p])=>k!==pid&&p&&p.name===nm))nm=name+' '+ar(i++);
- try{localStorage.setItem('rn-name',name)}catch(e){}
- await NET.set(`rooms/${code}/players/${pid}`,{name:nm,at:Date.now()});NET.dropOnLeave(`rooms/${code}/players/${pid}`);
+ try{localStorage.setItem('rn-name',name)}catch(e){}PROF.name(name);
+ await NET.set(`rooms/${code}/players/${pid}`,{name:nm,at:Date.now(),t:tierOf(PROF.get().pts).em});NET.dropOnLeave(`rooms/${code}/players/${pid}`);
  $('joinM').classList.add('hide');attachPhone(code,pid,nm,false);
 };
 function phShow(on){if(P&&P.host)on=false;$('phone').classList.toggle('hide',!on);document.body.style.overflow=on?'hidden':'';$('myPh').classList.add('hide')}
@@ -2011,6 +2064,7 @@ function attachPhone(code,pid,nm,host){wake(true);
  P={code,pid,name:nm,vid:null,offs:[],host};
  phShow(true);$('phHost').classList.toggle('hide',!host);
  $('phMe').textContent=nm;renderVoice();
+ P.scB=null;P.offs.push(NET.on(`rooms/${code}/scores`,sc=>{const v=+((sc||{})[nm])||0;if(P.scB==null){P.scB=v;return}if(v>P.scB)PROF.add(v-P.scB);P.scB=v}));
  P.offs.push(NET.on(`rooms/${code}/view`,v=>{if(!v){phoneEnd();return}
   if(P.host){let t=null;try{t=v.who||v.turn||(v.L&&!v.L.win?v.L.pl[v.L.turn].n:null)||(v.T&&!v.T.win?v.T.p[v.T.turn]:null)||(v.st&&v.st.pl&&!v.st.over?v.st.pl[v.st.turn]:null)}catch(e){}const my=t===nm||(['spy','bara'].includes(v.kind));$('myPh').classList.toggle('turn',my);$('myPh').textContent=t===nm?'📱 دورك! افتح شاشتك':my?'📱 افتح شاشتك':'📱 شاشتي كلاعب'}
   P.lastV=v;if(v.id!==P.vid||v.kind==='boxes'){P.vid=v.id;phoneView(v)}ansLock(false)}));
@@ -2072,9 +2126,9 @@ function phoneLeave(){auto=false;autoStop();hostSlot(null);if(!(P&&P.host))wake(
 $('phHost').onclick=()=>phShow(false);$('myPh').onclick=()=>phShow(true);
 function renderHostPlay(){const on=!!(P&&P.host);$('hcMic').classList.toggle('hide',!on);$('hcI').placeholder=on?'اكتب جوابك أو رسالتك (باسم '+P.name+')':'اكتب للاعبين';$('hostPlay').classList.toggle('hide',on);$('hpNote').textContent=on?'أنت داخل اللعب باسم '+P.name+'. العب من هالشاشة نفسها: لما يجي دورك العب من هنا، والأسئلة جاوبها من خانة الكتابة تحت.':'اكتب اسمك عشان تدخل اللعب مثلهم، وتلعب من نفس هالشاشة'}
 $('hostPlay').onsubmit=async e=>{e.preventDefault();if(!R||(P&&P.host))return;const name=$('hpName').value.trim().slice(0,14);if(!name){$('hpName').focus();return}
- try{localStorage.setItem('rn-name',name)}catch(x){}
+ try{localStorage.setItem('rn-name',name)}catch(x){}PROF.name(name);
  const ps=await NET.get(`rooms/${R.code}/players`)||{};let nm=name,i=2;while(Object.values(ps).some(p=>p&&p.name===nm))nm=name+' '+ar(i++);
- const pid='h'+Math.random().toString(36).slice(2,9);await NET.set(`rooms/${R.code}/players/${pid}`,{name:nm,at:Date.now()});
+ const pid='h'+Math.random().toString(36).slice(2,9);await NET.set(`rooms/${R.code}/players/${pid}`,{name:nm,at:Date.now(),t:tierOf(PROF.get().pts).em});
  attachPhone(R.code,pid,nm,true);renderHostPlay()};
 $('phLeave').onclick=phoneLeave;
 function mySecret(rid){return new Promise(res=>{if(!P)return res(null);const path=`rooms/${P.code}/secret/${P.pid}`;let off=null,done=false,tries=0;
