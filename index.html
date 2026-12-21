@@ -360,7 +360,7 @@ body.dock #stage,body.dock #phone{padding-bottom:64px}body.dock{padding-bottom:6
   <div class="st-main">
     <div class="arena" id="arena"></div>
     <div class="hostme hide" id="hostMe"><div class="hmh">🙋 شاشتك أنت كلاعب · لا تخلي أحد يشوفها</div><div id="hmSlot"></div></div>
-    <div class="side"><div class="scp hide" id="scp"></div><div class="feed" id="feed"><div class="meta">هنا يظهر الشات والأحداث</div></div><form class="row hide" id="hcF"><input id="hcI" maxlength="80" placeholder="اكتب للاعبين" autocomplete="off" aria-label="رسالة للاعبين"><button class="b-hot">أرسل للاعبين</button></form></div>
+    <div class="side"><div class="scp hide" id="scp"></div><div class="feed" id="feed"><div class="meta">هنا يظهر الشات والأحداث</div></div><form class="row hide" id="hcF"><input id="hcI" maxlength="80" placeholder="اكتب للاعبين" autocomplete="off" aria-label="رسالة للاعبين"><button type="button" class="b-ghost hide" id="hcMic" aria-label="جاوب بصوتك" title="جاوب بصوتك" style="min-width:48px;font-size:20px">🎙</button><button class="b-hot">أرسل للاعبين</button></form></div>
   </div>
 </div>
 
@@ -499,12 +499,21 @@ $('stClose').onclick=()=>{stop();SEL=null;pub({kind:'wait'});$('stage').classLis
 /* while a question or guess round is open, answers stay hidden from the other players */
 const ansOpen=()=>!!(G&&((G.cur&&!G.locked)||(G.guesses&&!G.done)));
 const hidA=(m)=>S.mode!=='stream'&&!leader()&&ansOpen()?'🤫 جاوب':m;
+/* spoken Arabic numbers ("خمسة وعشرين") -> "25" so voice answers match */
+function arNumW(t){const W={صفر:0,واحد:1,واحده:1,احد:1,اثنين:2,اثنان:2,ثنين:2,اثنتين:2,ثلاثه:3,ثلاث:3,تلاته:3,تلات:3,اربعه:4,اربع:4,خمسه:5,خمس:5,سته:6,ست:6,سبعه:7,سبع:7,ثمانيه:8,ثمان:8,ثماني:8,تمانيه:8,تسعه:9,تسع:9,عشره:10,عشر:10,
+  احدعش:11,احدعشر:11,اثنعش:12,اثناعشر:12,اثنيعشر:12,عشرين:20,عشرون:20,ثلاثين:30,ثلاثون:30,اربعين:40,اربعون:40,خمسين:50,خمسون:50,ستين:60,ستون:60,سبعين:70,سبعون:70,ثمانين:80,ثمانون:80,تسعين:90,تسعون:90,ميه:100,مئه:100,مائه:100,ميتين:200,مئتين:200,مائتين:200,الف:1000,الفين:2000,الاف:1000,مليون:1e6};
+ const tk=norm(t).replace(/[^\u0600-\u06FF ]/g,' ').split(' ').filter(Boolean).map(w=>w.replace(/^و(?=.{2,})/,''));if(!tk.length||tk.length>8)return null;
+ let total=0,cur=0;for(const w0 of tk){let w=w0,v=W[w];
+  if(v==null){const m=/^(ثلاث|اربع|خمس|ست|سبع|ثمان|تسع)(ميه|مئه|مائه)$/.exec(w);if(m)v=W[m[1]]*100;else return null}
+  if(v>=1000){total+=(cur||1)*v;cur=0}else if(v===100){cur=(cur||1)*100}else if(w==='عشر'&&cur>0&&cur<10)cur+=10;else cur+=v}
+ return String(total+cur)}
 function onChat(user,msg){
  const open=!$('stage').classList.contains('hide');let voice=false;
  const vm=/^v:([fi]):([\s\S]*)$/.exec(msg);
  if(vm){const fin=vm[1]==='f',alts=vm[2].split('|').map(x=>x.trim()).filter(Boolean).slice(0,4);if(!alts.length)return;
+  alts.slice().forEach(a=>{const n=arNumW(a);if(n!=null&&!alts.includes(n))alts.push(n)});
   const cur=open&&G&&G.cur&&!G.locked&&!leader()?G.cur:null,hit=cur&&alts.find(a=>isRight(cur,a));
-  if(hit)msg=hit;else if(fin)msg=alts[0];else return;voice=true;}
+  if(hit)msg=hit;else if(fin&&alts[0].length>=2)msg=alts[0];else return;voice=true;}
  if(S.mode==='online'&&!/^(box|ludo|xo|pool|bowl|bara):/.test(msg))chatPush(user,(voice?'🎙 ':'')+msg,open&&ansOpen());
  if(open&&G&&G.chat)G.chat(user,msg);
  else if(!$('stage').classList.contains('hide'))feed(`<b>${esc(user)}</b>: ${esc(msg)}`);
@@ -536,14 +545,19 @@ function runQuiz(id,mode){
  const order=mode==='turns'?shuffle(roster()):[];
  G={id,mode,order,round:0,total:mode==='turns'?Math.min(30,order.length*3):10,cur:null,left:0,locked:false};
  G.chat=(u,m)=>{
-  const ok=G.cur&&!G.locked&&isRight(G.cur,m);
+  if(!G.cur||G.locked){feed(chatLine(u,m));return}
+  const ok=isRight(G.cur,m);
   if(G.mode==='turns'&&u!==G.who){feed(chatLine(u,hidA(m))+(ok?' <span class="meta">(مو دوره)</span>':''));return}
-  feed(chatLine(u,ok?m:hidA(m))+(leader()&&ok?' <span class="ok">✓ صح</span>':G.mode==='turns'&&G.cur&&!G.locked&&!ok?' <span class="meta">✗</span>':''));
-  if(!leader()&&ok)award(u)};
+  if(!leader()){G.tried=G.tried||new Set();if(G.tried.has(u)){feed(chatLine(u,'🤫 جاوب مرة ثانية (ما تنحسب)'));return}G.tried.add(u)}
+  feed(chatLine(u,ok?m:hidA(m))+(leader()&&ok?' <span class="ok">✓ صح</span>':!ok?' <span class="meta">✗</span>':''));
+  if(leader())return;
+  if(ok){award(u);return}
+  if(G.mode==='turns'){reveal(null,`❌ ${u} جاوب غلط`);return}
+  const all=roster();if(all.length&&all.every(n=>G.tried.has(n)))reveal(null,'❌ ما أحد جاب الجواب')};
  nextQ();
 }
 function nextQ(){
- if(!G)return;clearInterval(timer);
+ if(!G)return;clearInterval(timer);G.tried=new Set();
  if(G.round>=G.total){pub({kind:'info',title:'خلصت الجولة!',text:'شوفوا الشاشة للنقاط'});clearChat();arena().innerHTML=`<div class="big win">خلصت الجولة!</div><p class="meta">شوف لوحة النقاط تحت، أو العب جولة ثانية.</p><button class="b-hot" id="again">جولة ثانية</button>`;$('again').onclick=()=>runQuiz(G.id,G.mode);return}
  G.round++;G.cur=genQ(G.id);G.T=leader()?35:20;G.left=G.T;G.locked=false;const names=roster();
  const turns=G.mode==='turns';G.who=turns?G.order[(G.round-1)%G.order.length]:null;
@@ -1900,7 +1914,7 @@ async function mqClient(code){
  const wr=m=>{send(m);if(m.o==='set'&&typeof m.p==='string'&&/\/(in|players)\//.test(m.p)&&m.v!=null){setTimeout(()=>send(m),600);setTimeout(()=>send(m),1700)}};
  return api(core,wr,{kind:'mqtt',dropOnLeave:p=>send({o:'drop',p}),close:()=>{send({o:'bye'});end();setTimeout(()=>{try{cl.end()}catch(e){}},400)}});
 }
-const APPV='41';
+const APPV='42';
 /* keep screen awake while in a room */
 let WL=null;async function wake(on){try{if(on&&!WL&&navigator.wakeLock){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}else if(!on&&WL){WL.release();WL=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(R||P))wake(true)});
@@ -1999,7 +2013,7 @@ function attachPhone(code,pid,nm,host){wake(true);
  $('phMe').textContent=nm;renderVoice();
  P.offs.push(NET.on(`rooms/${code}/view`,v=>{if(!v){phoneEnd();return}
   if(P.host){let t=null;try{t=v.who||v.turn||(v.L&&!v.L.win?v.L.pl[v.L.turn].n:null)||(v.T&&!v.T.win?v.T.p[v.T.turn]:null)||(v.st&&v.st.pl&&!v.st.over?v.st.pl[v.st.turn]:null)}catch(e){}const my=t===nm||(['spy','bara'].includes(v.kind));$('myPh').classList.toggle('turn',my);$('myPh').textContent=t===nm?'📱 دورك! افتح شاشتك':my?'📱 افتح شاشتك':'📱 شاشتي كلاعب'}
-  P.lastV=v;if(v.id!==P.vid||v.kind==='boxes'){P.vid=v.id;phoneView(v)}}));
+  P.lastV=v;if(v.id!==P.vid||v.kind==='boxes'){P.vid=v.id;phoneView(v)}ansLock(false)}));
  P.offs.push(NET.on(`rooms/${code}/chat`,c=>phChat(c)));
  P.offs.push(NET.on(`rooms/${code}/log`,t=>$('phLog').textContent=t||''));
  P.offs.push(NET.on(`rooms/${code}/scores`,sc=>$('phScore').textContent=ar((sc&&sc[nm])||0)));
@@ -2011,9 +2025,13 @@ function phChat(list){
  el.innerHTML=(Array.isArray(list)?list:Object.values(list||{})).map(c=>`<div class="${c.n===P.name?'me':''}"><b>${esc(c.n)}</b>: ${esc(c.t)}</div>`).join('')||'<div class="sys">اكتب هنا جوابك أو أي رسالة للكل</div>';
  if(near)el.scrollTop=el.scrollHeight;
 }
-$('phCF').onsubmit=e=>{e.preventDefault();const t=$('phCI').value.trim();if(!t)return;send(t);$('phCI').value='';$('phCI').focus()};
+$('phCF').onsubmit=e=>{e.preventDefault();const t=$('phCI').value.trim();if(!t)return;send(t);$('phCI').value='';ansLock(true);$('phCI').focus()};
+/* one answer per question: after you answer, the box waits for the next question */
+function qKey(){const v=P&&P.lastV;return v&&v.kind==='text'&&!v.done?v.q+'|'+(v.who||''):null}
+function ansLock(sent){if(!P)return;const k=qKey();if(sent&&k&&P.qOpen)P.ansQ=k;const on=!!k&&P.ansQ===k;
+ $('phCI').disabled=on;$('phMic').disabled=on;$('phCI').placeholder=on?'✓ أرسلت جوابك، استنى السؤال الجاي':'اكتب جوابك أو رسالتك';if(on)$('phMicNote').textContent='✓ وصل جوابك'}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,auto=false,arec=null,aLast='',aT=0;
-if(!SR){$('phMic').classList.add('hide');$('phAuto').classList.add('hide')}
+if(!SR){$('phAuto').classList.add('hide')}
 const altsOf=r=>[...r].map(a=>a.transcript.trim()).filter(Boolean).slice(0,3).join('|').slice(0,200);
 function autoStart(){
  if(!SR||!auto||arec||!P||!P.qOpen)return;
@@ -2029,20 +2047,30 @@ function autoStop(){if(arec){const r=arec;arec=null;try{r.onend=null;r.stop()}ca
 function renderAuto(){$('phAuto').setAttribute('aria-pressed',auto);if(!auto)autoStop()}
 $('phAuto').onclick=()=>{auto=!auto;renderAuto();$('phMicNote').textContent=auto?'🎧 السماع التلقائي شغّال: قل الجواب أول ما يطلع السؤال':'';if(auto)autoStart()};
 $('phMic').onclick=()=>{
- if(!SR)return;if(rec){try{rec.stop()}catch(e){}return}autoStop();
+ if(!SR){$('phMicNote').textContent='الصوت ما يشتغل في هالمتصفح. افتح الموقع في Chrome (أندرويد) أو Safari (آيفون)';return}if(rec){try{rec.stop()}catch(e){}return}autoStop();
  rec=new SR();rec.lang='ar-SA';rec.interimResults=false;rec.maxAlternatives=1;
  $('phMic').classList.add('rec');$('phMicNote').textContent='تكلّم الحين…';
- rec.maxAlternatives=3;rec.onresult=e=>{const a=e.results[0]?altsOf(e.results[0]):'';if(a){send('v:f:'+a);$('phMicNote').textContent='قلت: '+a.split('|')[0]}};
+ rec.maxAlternatives=3;rec.onresult=e=>{const a=e.results[0]?altsOf(e.results[0]):'';if(a){send('v:f:'+a);ansLock(true);$('phMicNote').textContent='قلت: '+a.split('|')[0]}};
  rec.onerror=e=>{$('phMicNote').textContent=e.error==='not-allowed'?'اسمح للموقع يستخدم المايك':'ما سمعتك، جرّب مرة ثانية'};
  rec.onend=()=>{rec=null;$('phMic').classList.remove('rec');setTimeout(()=>{if(!rec&&/^تكلّم/.test($('phMicNote').textContent))$('phMicNote').textContent=''},300)};
  try{rec.start()}catch(e){rec=null;$('phMic').classList.remove('rec')}
 };
+/* host plays from the main screen: tap 🎙 and say the answer */
+let hrec=null;const hnote=t=>feed(`<span class="meta">${esc(t)}</span>`);
+$('hcMic').onclick=()=>{if(!P||!P.host)return;if(!SR){hnote('الصوت ما يشتغل في هالمتصفح، افتح الموقع في Chrome أو Safari');return}
+ if(hrec){try{hrec.stop()}catch(e){}return}
+ hrec=new SR();hrec.lang='ar-SA';hrec.interimResults=true;hrec.maxAlternatives=3;const b=$('hcMic');b.classList.add('rec');hnote('🎙 تكلّم الحين…');let last='';
+ hrec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i],a=altsOf(r);if(!a)continue;
+  if(r.isFinal){onChat(P.name,'v:f:'+a);hnote('قلت: '+a.split('|')[0])}else if(a!==last){last=a;onChat(P.name,'v:i:'+a)}}};
+ hrec.onerror=e=>hnote(e.error==='not-allowed'?'اسمح للموقع يستخدم المايك من إعدادات المتصفح':'ما سمعتك، جرّب مرة ثانية');
+ hrec.onend=()=>{hrec=null;b.classList.remove('rec')};
+ try{hrec.start()}catch(e){hrec=null;b.classList.remove('rec')}};
 function phoneEnd(){if(!P)return;$('phView').innerHTML='<div class="big" style="font-size:36px">انتهت الغرفة</div><p class="meta">المضيف سكّر الغرفة.</p>';}
 function phoneLeave(){auto=false;autoStop();hostSlot(null);if(!(P&&P.host))wake(false);
  if(P&&P.host){P.offs.forEach(f=>f());if(NET&&R)NET.remove(`rooms/${P.code}/players/${P.pid}`);P=null;phShow(false);$('myPh').classList.add('hide');renderHostPlay();return}
  voiceLeave();if(P){P.offs.forEach(f=>f());NET.remove(`rooms/${P.code}/players/${P.pid}`);NET.close();P=null}$('phone').classList.add('hide');document.body.style.overflow='';renderVoice()}
 $('phHost').onclick=()=>phShow(false);$('myPh').onclick=()=>phShow(true);
-function renderHostPlay(){const on=!!(P&&P.host);$('hcI').placeholder=on?'اكتب جوابك أو رسالتك (باسم '+P.name+')':'اكتب للاعبين';$('hostPlay').classList.toggle('hide',on);$('hpNote').textContent=on?'أنت داخل اللعب باسم '+P.name+'. العب من هالشاشة نفسها: لما يجي دورك العب من هنا، والأسئلة جاوبها من خانة الكتابة تحت.':'اكتب اسمك عشان تدخل اللعب مثلهم، وتلعب من نفس هالشاشة'}
+function renderHostPlay(){const on=!!(P&&P.host);$('hcMic').classList.toggle('hide',!on);$('hcI').placeholder=on?'اكتب جوابك أو رسالتك (باسم '+P.name+')':'اكتب للاعبين';$('hostPlay').classList.toggle('hide',on);$('hpNote').textContent=on?'أنت داخل اللعب باسم '+P.name+'. العب من هالشاشة نفسها: لما يجي دورك العب من هنا، والأسئلة جاوبها من خانة الكتابة تحت.':'اكتب اسمك عشان تدخل اللعب مثلهم، وتلعب من نفس هالشاشة'}
 $('hostPlay').onsubmit=async e=>{e.preventDefault();if(!R||(P&&P.host))return;const name=$('hpName').value.trim().slice(0,14);if(!name){$('hpName').focus();return}
  try{localStorage.setItem('rn-name',name)}catch(x){}
  const ps=await NET.get(`rooms/${R.code}/players`)||{};let nm=name,i=2;while(Object.values(ps).some(p=>p&&p.name===nm))nm=name+' '+ar(i++);
