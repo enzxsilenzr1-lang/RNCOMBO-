@@ -1553,6 +1553,10 @@ function bowlSim(sh){
   return mv};
  return{pins,ball,ev,sh,get gut(){return gut},get dist(){return dist},get done(){return done},
   run(k){while(k-->0&&!done){let mv=false;for(let s=0;s<BSUB;s++)mv=step()||mv;n++;if(!mv&&ball.off)calm++;else calm=0;if(calm>14||n>=720)done=true}}}}
+/* where the ball will roll, with exactly the same steps as the game uses */
+function bowlPath(bx,a){const out=[];let x=bx,y=BY0,vx=a.vx,vy=a.vy,n=0;
+ while(y>HEAD-2&&n<4000){x+=vx;y+=vy;if(y<OIL&&y>HEAD-30)vx+=a.c*7e-4;vy*=.99993;n++;if(x<-.5||x>BW+.5)break;if(n%Math.max(4,Math.round(22/Math.abs(vy)))===0&&y<BY0-14)out.push([x,y])}
+ out.push([Math.max(-.5,Math.min(BW+.5,x)),Math.max(HEAD-2,y)]);return out}
 function bowlSounds(sim){if(!sim.ball.off&&sim.ball.y>PIT){SFX.rollStart();SFX.rollVol(sim.gut?.12:.22)}else SFX.rollVol(0);if(sim.ev.crash){SFX.crash(sim.ev.crash);sim.ev.crash=0}if(sim.done)SFX.rollStop()}
 function bowlCanvas(slot){const k='_bc_'+slot;let c=window[k];if(!c){c=document.createElement('canvas');c.className='tbl bowlc';window[k]=c}c.onpointerdown=c.onpointermove=c.onpointerup=c.onpointercancel=null;return c}
 /* renderer data: pins [x,y,ox,oy,down,dx,dy,pit,ang] */
@@ -1567,8 +1571,8 @@ vec3 shade(vec3 base,float shine,float spec){vec3 n=normalize(vN),v=normalize(uE
  vec3 lp=uL2-vW;float dl=length(lp);vec3 l2=lp/dl;float d2=max(dot(n,l2),0.)*(3600./(dl*dl+3600.));
  vec3 lq=uL3-vW;float dq=length(lq);vec3 l3=lq/dq;float d3=max(dot(n,l3),0.)*(7000./(dq*dq+6000.));
  float s=pow(max(dot(n,normalize(l1+v)),0.),shine)*spec*.6+pow(max(dot(n,normalize(l2+v)),0.),shine)*spec*min(1.,d2)+pow(max(dot(n,normalize(l3+v)),0.),shine)*spec*min(1.,d3);
- vec3 c=base*(.3+.45*d1+.55*d2+.5*d3)+vec3(1.,.95,.85)*s*.7;
- float dist=length(uEye-vW);return c*mix(.42,1.,clamp(1.-(dist-180.)/900.,0.,1.));}
+ vec3 c=base*(.36+.5*d1+.55*d2+.55*d3)+vec3(1.,.95,.85)*s*.7;
+ float dist=length(uEye-vW);return c*mix(.55,1.,clamp(1.-(dist-260.)/1100.,0.,1.));}
 void main(){
  if(uMode==4){float r=length(vT*2.-1.);gl_FragColor=vec4(0.,0.,0.,(1.-smoothstep(.2,1.,r))*uA);return;}
  if(uMode==5){gl_FragColor=vec4(texture2D(uTex,vT).rgb*uA,1.);return;}
@@ -1610,7 +1614,7 @@ function bowl3D(c){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));return t};
  const TH=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)||2048);
- const lc=document.createElement('canvas');lc.width=256;lc.height=TH;const x=lc.getContext('2d'),Z=z=>(z-Z0)/ZL*TH,X=v=>v/BW*256;
+ const LW2=512,lc=document.createElement('canvas');lc.width=LW2;lc.height=TH;const x=lc.getContext('2d'),Z=z=>(z-Z0)/ZL*TH,X=v=>v/BW*256;x.scale(LW2/256,1);
  let sd=7;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
  for(let i=0;i<39;i++){const x0=i*256/39,l=rn();x.fillStyle=`rgb(${222+l*22|0},${172+l*24|0},${106+l*26|0})`;x.fillRect(x0,0,256/39+1,TH);
   x.globalAlpha=.12;for(let g=0;g<5;g++){x.strokeStyle=rn()<.5?'#8a5a2b':'#fff3d6';x.lineWidth=.6;x.beginPath();const gx=x0+rn()*6;x.moveTo(gx,0);for(let yy=0;yy<=TH;yy+=128)x.lineTo(gx+Math.sin(yy*.01+i)*1.2,yy);x.stroke()}x.globalAlpha=1;
@@ -1633,6 +1637,8 @@ function bowl3D(c){
  const rc=document.createElement('canvas');rc.width=64;rc.height=256;const r=rc.getContext('2d');r.fillStyle='rgba(0,0,0,0)';r.fillRect(0,0,64,256);
  for(let i=0;i<5;i++){const y0=10+i*46;r.fillStyle=`rgba(233,184,114,${.95-i*.12})`;r.beginPath();r.moveTo(32,y0);r.lineTo(60,y0+30);r.lineTo(48,y0+36);r.lineTo(32,y0+18);r.lineTo(16,y0+36);r.lineTo(4,y0+30);r.closePath();r.fill()}
  const arT=tex(rc,true);G.arr=quad(-6,6,-1,0,0,1,0,1);
+ const dc=document.createElement('canvas');dc.width=dc.height=64;const dx2=dc.getContext('2d');const dg2=dx2.createRadialGradient(32,32,4,32,32,30);dg2.addColorStop(0,'rgba(255,240,200,1)');dg2.addColorStop(.55,'rgba(233,184,114,1)');dg2.addColorStop(.8,'rgba(150,60,20,.9)');dg2.addColorStop(1,'rgba(150,60,20,0)');dx2.fillStyle=dg2;dx2.beginPath();dx2.arc(32,32,30,0,7);dx2.fill();
+ const dotT=tex(dc,true);G.dot=quad(-1,1,-1,1,0,1,0,1);
  gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1i(U.uTex,0);gl.disable(gl.CULL_FACE);
  const draw=(m,M,mode,col,a,t)=>{gl.bindBuffer(gl.ARRAY_BUFFER,m.p);gl.enableVertexAttribArray(A.P);gl.vertexAttribPointer(A.P,3,gl.FLOAT,false,0,0);
   if(A.N>=0){gl.bindBuffer(gl.ARRAY_BUFFER,m.n);gl.enableVertexAttribArray(A.N);gl.vertexAttribPointer(A.N,3,gl.FLOAT,false,0,0)}
@@ -1650,7 +1656,7 @@ function bowl3D(c){
   gl.depthMask(false);objs.forEach(o=>{if(o.sh){const[sx,sz,r,a]=o.sh;draw(G.shad,M4.mul(M4.T(sx,.05,sz),M4.S(r,1,r*1.15)),4,null,a)}});gl.depthMask(true);
   objs.forEach(o=>draw(o.m,o.M,o.mode,null,1))};
  const st={tilt:[],tw:[],drop:[],key:null,VPaim:null};
- const size=()=>{const dpr=Math.min(2,window.devicePixelRatio||1),cw=Math.round((c.clientWidth||300)*dpr),ch=Math.round((c.clientHeight||480)*dpr);if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}return c.width/c.height};
+ const size=()=>{const W0=c.clientWidth||300,H0=c.clientHeight||480;let dpr=Math.min(3,window.devicePixelRatio||1);if(W0*H0*dpr*dpr>3.2e6)dpr=Math.sqrt(3.2e6/(W0*H0));const cw=Math.round(W0*dpr),ch=Math.round(H0*dpr);if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch}return c.width/c.height};
  const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
  let last=performance.now();
  const api={
@@ -1670,7 +1676,7 @@ function bowl3D(c){
     const M=M4.mul(M4.T(B.x,by,B.y),M4.mul(M4.rot(0,1,0,(B.spin||0)*roll*.05),M4.rot(1,0,0,-roll)));objs.push({m:G.ball,M,mode:3,y:B.y,sh:B.y>PIT?[B.x,B.y,BBR*1.3,.5]:null})}
    gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,c.width,c.height);gl.clearColor(.07,.018,.014,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    scene(M4.mul(P,M4.look(e,t,[0,1,0])),e,objs,false);
-   if(s.aim&&!key&&B){const L=110+s.aim.p*300;gl.depthMask(false);draw(G.arr,M4.mul(M4.T(B.x,.25,B.y-BBR-3),M4.mul(M4.rot(0,1,0,-s.aim.a*6),M4.S(1,1,L))),6,null,.9,arT);gl.depthMask(true)}
+   if(s.aim&&!key&&B){const pts=bowlPath(B.x,s.aim);gl.depthMask(false);pts.forEach(([px,py],i)=>{const last=i===pts.length-1,r=last?6:2.4+Math.min(1,(FOUL-py)/650)*3.4;draw(G.dot,M4.mul(M4.T(px,.4,py),M4.S(r,1,r*1.6)),6,null,1,dotT)});gl.depthMask(true)}
    const near=key&&B&&B.y<HEAD+330;
    if(!near){const iw=Math.round(c.width*.4),ih=Math.round(iw*.72),ix=c.width-iw-Math.round(c.width*.03),iy=c.height-ih-Math.round(c.width*.03),bd=Math.max(2,Math.round(c.width*.006));
     gl.enable(gl.SCISSOR_TEST);gl.scissor(ix-bd,iy-bd,iw+bd*2,ih+bd*2);gl.clearColor(.91,.72,.45,1);gl.clear(gl.COLOR_BUFFER_BIT);
@@ -1717,21 +1723,23 @@ function bowlSwipe(c,getBx,setBx,onThrow,onAim){
  const sp=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,r.width/r.height]};
  const wx=(nx,ny)=>{const p=c._b3?c._b3.pick(nx,Math.max(ny,.62)):null;return p?p[0]:21+(nx-.5)*60};
  const cl=v=>Math.max(4,Math.min(38,v)),pw=v=>Math.max(1.15,Math.min(1.9,1.15+(v-.0012)*260));
+ const prm=r=>({vx:+(Math.sin(r.ang)*r.v).toFixed(4),vy:+(-Math.cos(r.ang)*r.v).toFixed(4),c:+(r.cv*.9).toFixed(3),p:(r.v-1.15)/.75});
  const calc=(S,asp)=>{let low=0;S.forEach((q,i)=>{if(q[2]>=S[low][2])low=i});const L=S[low],E=S[S.length-1],up=L[2]-E[2];
   let peak=0;for(let i=low+1;i<S.length;i++){let j=i;while(j>low&&S[i][0]-S[j][0]<70)j--;const dt=S[i][0]-S[j][0];if(dt>=16)peak=Math.max(peak,(S[j][2]-S[i][2])/dt)}
   const tot=Math.max(30,E[0]-L[0]);if(!peak)peak=up/tot;
-  const dx=(E[1]-L[1])*asp,ang=Math.max(-.035,Math.min(.035,Math.atan2(dx,Math.max(.01,up))*.08));
-  const mid=S[Math.floor((low+S.length-1)/2)];let cv=0;if(S.length-low>4){const d1=(mid[1]-L[1])*asp/Math.max(.01,L[2]-mid[2]),d2=(E[1]-mid[1])*asp/Math.max(.01,mid[2]-E[2]);cv=Math.max(-1,Math.min(1,(d2-d1)*1.6))}
+  const dx=(E[1]-L[1])*asp,ang=Math.max(-.04,Math.min(.04,Math.atan2(dx,Math.max(.01,up))*.06));
+  const mid=S[Math.floor((low+S.length-1)/2)];let cv=0;if(S.length-low>4){const d1=(mid[1]-L[1])*asp/Math.max(.01,L[2]-mid[2]),d2=(E[1]-mid[1])*asp/Math.max(.01,mid[2]-E[2]);cv=(d2-d1)*1.6;cv=Math.abs(cv)<.3?0:Math.max(-1,Math.min(1,cv-Math.sign(cv)*.3))}
   return{up,v:pw(peak),ang,cv}};
  c.onpointerdown=e=>{const[nx,ny]=sp(e);if(ny<.15)return;e.preventDefault();SFX.c();st.classList.add('touched');drag={s:[[performance.now(),nx,ny]]};try{c.setPointerCapture(e.pointerId)}catch(x){}
-  if(ny>.5)setBx(cl(wx(nx,ny)));onAim({a:0,p:.15})};
+  if(ny>.5)setBx(cl(wx(nx,ny)));onAim(BAIM0())};
  c.onpointermove=e=>{if(!drag)return;const[nx,ny,asp]=sp(e);drag.s.push([performance.now(),nx,ny]);if(drag.s.length>120)drag.s.shift();
-  const r=calc(drag.s,asp);if(r.up<.03){if(ny>.5)setBx(cl(wx(nx,ny)))}else onAim({a:r.ang,p:(r.v-1.15)/.75,c:r.cv})};
+  const r=calc(drag.s,asp);if(r.up<.03){if(ny>.5)setBx(cl(wx(nx,ny)));onAim(BAIM0())}else onAim(prm(r))};
  c.onpointerup=c.onpointercancel=e=>{if(!drag)return;const S=drag.s;drag=null;const[nx,ny,asp]=sp(e);S.push([performance.now(),nx,ny]);
-  const r=calc(S,asp);if(e.type!=='pointerup'||r.up<.07){onAim({a:0,p:.15});return}
-  onAim(null);onThrow({bx:+getBx().toFixed(2),vx:+(Math.sin(r.ang)*r.v).toFixed(4),vy:+(-Math.cos(r.ang)*r.v).toFixed(4),c:+(r.cv*.9).toFixed(3)})};
+  const r=calc(S,asp);if(e.type!=='pointerup'||r.up<.07){onAim(BAIM0());return}
+  const q=prm(r);onAim(null);onThrow({bx:+getBx().toFixed(2),vx:q.vx,vy:q.vy,c:q.c})};
 }
 function bowlHint(){return'👆 حط إصبعك على الكرة، حرّكها يمين ويسار، وبعدها اسحب لفوق واترك · كل ما سحبت أسرع صارت أقوى'}
+const BAIM0=()=>({vx:0,vy:-1.5,c:0,p:.45});
 const BHAND='<div class="bhand" aria-hidden="true"><span>👆</span><b>اسحب لفوق واترك</b></div>';
 function startBowl(){
  if(needFriends(1))return;
@@ -1753,7 +1761,7 @@ function bowlHead(st){return`<div class="disp" style="font-size:22px;margin:0">$
 function bowlRender(){
  const B0=G.Bo,cur=B0.pl[B0.turn],can=!B0.over&&!B0.moving&&!isBot(cur),st=bowlSt();
  arena().innerHTML=`${bowlHead(st)}<div class="bwrap"><div class="bstage" id="boW">${bowlDia(B0.pins)}</div></div><p class="meta pcom" style="margin:0">${esc(B0.msg)}</p><p class="meta" style="margin:0;font-size:13px">${can?bowlHint()+(S.mode==='online'?' · أو يرميها من جواله':''):''}</p>${bowlTable(st)}${B0.over?'<button class="b-hot" id="boAgain">بولينق مرة ثانية</button>':''}`;
- const c=bowlCanvas('host');$('boW').appendChild(c);if(can)$('boW').insertAdjacentHTML('beforeend',BHAND);let aim=can?{a:0,p:.15}:null;const draw=()=>bowlDraw(c,bowlCanvasSt(st),{x:B0.bx,y:BY0},0,null,false,aim);draw();
+ const c=bowlCanvas('host');$('boW').appendChild(c);if(can)$('boW').insertAdjacentHTML('beforeend',BHAND);let aim=can?BAIM0():null;const draw=()=>bowlDraw(c,bowlCanvasSt(st),{x:B0.bx,y:BY0},0,null,false,aim);draw();
  if(can)bowlSwipe(c,()=>B0.bx,v=>{B0.bx=v;draw()},sh=>bowlShoot(sh),a=>{aim=a;draw()});
  bowlTick();pub({kind:'bowl',st});
  if(!B0.over&&!B0.moving&&isBot(cur)){const g=G;setTimeout(()=>{if(G!==g||B0.moving||B0.over)return;
@@ -1892,7 +1900,7 @@ async function mqClient(code){
  const wr=m=>{send(m);if(m.o==='set'&&typeof m.p==='string'&&/\/(in|players)\//.test(m.p)&&m.v!=null){setTimeout(()=>send(m),600);setTimeout(()=>send(m),1700)}};
  return api(core,wr,{kind:'mqtt',dropOnLeave:p=>send({o:'drop',p}),close:()=>{send({o:'bye'});end();setTimeout(()=>{try{cl.end()}catch(e){}},400)}});
 }
-const APPV='40';
+const APPV='41';
 /* keep screen awake while in a room */
 let WL=null;async function wake(on){try{if(on&&!WL&&navigator.wakeLock){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}else if(!on&&WL){WL.release();WL=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(R||P))wake(true)});
@@ -2118,7 +2126,7 @@ function phoneView(v){
    const c=bowlCanvas('phone');$('phBW').appendChild(c);V._bx=st.bx||21;
    const run=sh=>anim(bowlSim(sh),q=>{bowlDraw(c,bowlCanvasSt(null,q),{x:q.ball.x,y:q.ball.y,spin:sh.c},q.dist,sh.id,q.gut);bowlSounds(q)},sh.id);
    if(st.moving&&st.shot)run(st.shot);
-   else{if(my)$('phBW').insertAdjacentHTML('beforeend',BHAND);let aim=my?{a:0,p:.15}:null;const draw=()=>bowlDraw(c,bowlCanvasSt(V._st),{x:V._bx,y:BY0},0,null,false,aim);draw();V._bdraw=draw;
+   else{if(my)$('phBW').insertAdjacentHTML('beforeend',BHAND);let aim=my?BAIM0():null;const draw=()=>bowlDraw(c,bowlCanvasSt(V._st),{x:V._bx,y:BY0},0,null,false,aim);draw();V._bdraw=draw;
     if(my)bowlSwipe(c,()=>V._bx,x=>{V._bx=x;draw()},o=>{$('phBW').classList.add('touched');const id=Date.now().toString(36)+rnd(1e4);act(`bowl:${o.bx},${o.vx},${o.vy},${o.c},${id}`);
      c.onpointerdown=c.onpointermove=c.onpointerup=null;V.dataset.sig=[st.tid,st.turn,true,st.over,st.ball,st.f,false,id].join();$('phBH').textContent='';
      run({id,pins:V._st.pins,bx:o.bx,vx:o.vx,vy:o.vy,c:o.c})},a=>{aim=a;draw()})}}
