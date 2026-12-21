@@ -257,6 +257,16 @@ body.gated{overflow:hidden}
 .admA{display:flex;flex-wrap:wrap;gap:6px}.admA button{min-height:38px;padding:4px 12px;font-size:14px}
 #toastE{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--mint);color:var(--brand);padding:10px 18px;border-radius:99px;font-weight:800;opacity:0;transition:.25s;z-index:200;pointer-events:none}#toastE.show{opacity:1;transform:translateX(-50%)}
 .pool{max-width:900px;aspect-ratio:222/122;margin:0 auto;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45)}.pool.v{aspect-ratio:122/222;width:min(100%,calc((100dvh - 330px)*.55),470px)}
+#phView .pool.v{width:min(100%,calc((100dvh - 450px)*.55),470px)}
+#phView .pteams .pt{padding:3px 6px}#phView .pteams .pt small{display:none}#phView .pteams .pt b{font-size:13px}#phView .pbs i{width:14px;height:14px;font-size:8px}
+#phView .pctl1{margin-top:6px}#phView .pctl1 button{min-height:40px}#phView .ppull{margin-top:6px;padding:4px 10px}
+.dice.rolling{animation:dRoll .45s cubic-bezier(.3,1.4,.5,1)}@keyframes dRoll{0%{transform:rotate(-200deg) scale(.5);opacity:.3}100%{transform:none;opacity:1}}
+.ppull{display:flex;align-items:center;gap:10px;width:100%;max-width:520px;margin:6px auto 0;padding:8px 12px;border-radius:16px;background:rgba(233,184,114,.12);border:1px solid var(--line)}
+.ppull span{font-weight:800;font-size:14px}.ppull b{min-width:84px;text-align:center;font-size:14px;color:var(--mint)}
+.ppull input{flex:1;height:38px;accent-color:#e9b872}
+.ppull input::-webkit-slider-thumb{width:34px;height:34px}
+.hostme{margin:12px auto 0;max-width:560px;width:100%;border:2px dashed #e9b872;border-radius:18px;padding:10px 12px;background:rgba(42,8,7,.6)}.hostme.hide{display:none}
+.hmh{font-weight:800;font-size:14px;color:var(--mint);text-align:center;margin-bottom:6px}
 .pteams{display:flex;gap:8px;justify-content:center;width:100%;max-width:640px;margin:0 auto}.pt{flex:1;border:1px solid var(--line);border-radius:12px;padding:5px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;opacity:.75;min-width:0}.pt.on{opacity:1;border-color:var(--mint);box-shadow:0 0 0 2px rgba(233,184,114,.25)}.pt.win{background:rgba(233,184,114,.15)}.pt b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}.pt small{color:var(--mute);font-size:12px}
 .pbs{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;min-height:18px}.pbs i{font-style:normal;width:17px;height:17px;border-radius:50%;background:var(--c);color:#111;font-size:9px;font-weight:800;display:grid;place-items:center;box-shadow:inset -2px -2px 3px rgba(0,0,0,.35)}.pbs i.st{background:linear-gradient(#fbf8f0 0 24%,var(--c) 24% 76%,#fbf8f0 76%)}
 .ptm{font-size:.75em;color:var(--mint);white-space:nowrap}.ptm.hot{color:#ff7a6b;animation:pulse 1s infinite}@keyframes pulse{50%{opacity:.45}}.pcom{font-weight:700;color:var(--ink)!important;min-height:1.4em}
@@ -349,6 +359,7 @@ body.dock #stage,body.dock #phone{padding-bottom:64px}body.dock{padding-bottom:6
   <div class="st-top"><h2 id="stTitle"></h2><button id="stClose">رجوع</button></div>
   <div class="st-main">
     <div class="arena" id="arena"></div>
+    <div class="hostme hide" id="hostMe"><div class="hmh">🙋 شاشتك أنت كلاعب · لا تخلي أحد يشوفها</div><div id="hmSlot"></div></div>
     <div class="side"><div class="scp hide" id="scp"></div><div class="feed" id="feed"><div class="meta">هنا يظهر الشات والأحداث</div></div><form class="row hide" id="hcF"><input id="hcI" maxlength="80" placeholder="اكتب للاعبين" autocomplete="off" aria-label="رسالة للاعبين"><button class="b-hot">أرسل للاعبين</button></form></div>
   </div>
 </div>
@@ -402,8 +413,8 @@ const SPY=[['أماكن',['المطار','المستشفى','الملعب','ال
 const GAMES=[
  {id:'ludo',t:'لودو',c:'#7a1f17',ico:'🎲',tags:['لوحية','مع أصحابك','٢ إلى ٤'],d:'كل لاعب يرمي النرد بدوره. تحتاج ستة عشان تطلّع قطعة، والستة تعطيك رمية زيادة. إذا وقفت على قطعة خصمك ترجّعها لبيتها، وأول واحد يدخّل قطعه الأربع البيت يفوز.'},
  {id:'bara',t:'برا السالفة',c:'#5e1d19',ico:'🙈',tags:['جماعية','مع أصحابك','٣ وأكثر'],d:'الكل يعرف السالفة إلا واحد. تسألون بعض أسئلة عنها بدون ما تفضحونها، وبعدها تصوّتون على اللي تشكّون إنه برا السالفة. إذا انكشف، عنده فرصة يخمّن السالفة ويفوز.'},
- {id:'pool',t:'بلياردو',c:'#6b2a12',ico:'🎱',tags:['لوحية','مع أصحابك','٢ إلى ٤'],d:'اسحب من الكرة البيضاء للخلف وافلت عشان تضرب، وكل ما سحبت أكثر صارت الضربة أقوى. كل كرة تدخل الجيب بنقطة وتكمل ضربتك، والبيضاء إذا دخلت تنقص نقطة.'},
- {id:'bowl',t:'بولينق',c:'#8c2a1f',ico:'🎳',tags:['لوحية','مع أصحابك','١ إلى ٤'],d:'حدد مكانك والزاوية واللفّة والقوة وارمِ على القوارير العشر. عندك رميتين بكل جولة، والسترايك والسبير ينحسبون مثل البولينق الحقيقي. خمس جولات، والأعلى يفوز.'},
+ {id:'pool',t:'بلياردو',c:'#6b2a12',ico:'🎱',tags:['لوحية','مع أصحابك','٢ إلى ٤'],d:'اللعبة تصوّب لك تلقائياً على أسهل كرة، وأنت بس اسحب شريط القوة واتركه عشان تضرب. قوانين البلياردو الحقيقية: اللي يدخّل أول كرة ياخذ السادة أو المخططة، ومن ينظّف كراته ويدخّل السوداء يفوز.'},
+ {id:'bowl',t:'بولينق',c:'#8c2a1f',ico:'🎳',tags:['لوحية','مع أصحابك','١ إلى ٤'],d:'حرّك الكرة يمين ويسار، وبعدها اسحب بإصبعك لفوق واترك عشان ترميها على القوارير العشر. السهم يوريك الاتجاه والقوة. خمس جولات، والسترايك والسبير ينحسبون مثل البولينق الحقيقي.'},
  {id:'foot',t:'أسئلة كرة قدم',c:'#53201a',ico:'⚽',tags:['سرعة','للبث','لأي عدد'],quiz:true,d:'أسئلة صعبة شوي عن كأس العالم والأندية والكرة السعودية. اكتب الجواب أو قوله بالمايك، وأسرع جواب صحيح ياخذ النقطة. عشر أسئلة بكل جولة.'},
  {id:'xo',t:'إكس أو',c:'#7a1f17',ico:'✕◯',tags:['لوحية','مع أصحابك','لاعبين'],d:'لاعبين يتناوبون على شبكة ٣×٣، واحد بـ ✕ والثاني بـ ◯. أول واحد يصف ثلاثة بخط مستقيم يفوز. كل جولة يلعبها اثنين غير اللي قبلهم.'},
  {id:'triv',t:'سؤال وجواب',c:'#6b2a12',ico:'؟!',tags:['سرعة','للبث','لأي عدد'],quiz:true,d:'أسئلة ثقافة عامة عن العلوم والطبيعة والجغرافيا. يطلع السؤال للكل، وأسرع واحد يكتب الجواب الصحيح ياخذ النقطة.'},
@@ -1064,7 +1075,7 @@ function ludoBoard(L,clickable){
  Object.values(groups).forEach(g=>g.forEach((t,i)=>{
   const n=g.length,off=n>1?(i-(n-1)/2)*(n>2?.24:.3):0,sc=n>2?.8:n>1?.9:1,x=t.x+off,y=t.y+(n>1?(i%2?.1:-.1):0);
   const mv=clickable&&L.phase==='move'&&t.j===L.turn&&L.mv.includes(t.k),col=LC[t.ci].c,R=.44*sc;
-  h+=`<g ${mv?`class="mv" data-t="${t.k}"`:''}>`
+  h+=`<g data-pk="${t.j}-${t.k}" ${mv?`class="mv" data-t="${t.k}"`:''}>`
    +(mv?`<circle class="ring" cx="${x}" cy="${y}" r="${R+.2}" fill="none" stroke="#2a0807" stroke-width=".16"/><circle cx="${x}" cy="${y}" r="${R+.2}" fill="none" stroke="#e9b872" stroke-width=".08" stroke-dasharray=".2 .1"/>`:'')
    +`<g class="tok"><ellipse cx="${x}" cy="${y+R*.72}" rx="${R*.85}" ry="${R*.32}" fill="rgba(0,0,0,.3)"/>`
    +`<circle cx="${x}" cy="${y}" r="${R}" fill="${col}" stroke="#2a0807" stroke-width=".08"/>`
@@ -1075,7 +1086,19 @@ function ludoBoard(L,clickable){
  return h+'</svg>';
 }
 function ludoBar(L){return`<div class="lbar">${L.pl.map((p,j)=>`<span class="${j===L.turn&&!L.win?'on':''}"><i style="background:${LC[p.ci].c}"></i>${esc(p.n)} · ${ar(L.pos[j].filter(x=>x===56).length)}/٤</span>`).join('')}</div>`}
-const DF='⚀⚁⚂⚃⚄⚅';
+const DF='⚀⚁⚂⚃⚄⚅',LSTEP=150;
+/* hop a piece square by square from where it was to where it is now */
+function ludoAnim(root,L){
+ const a=L.anim;if(!a||root._la===a.id)return;root._la=a.id;
+ const tok=root.querySelector(`[data-pk="${a.j}-${a.k}"]`);if(!tok||!tok.animate)return;
+ const ci=L.pl[a.j].ci,end=lCell(ci,a.to,a.k),pts=[];
+ if(a.from===-1)pts.push(lCell(ci,-1,a.k),lCell(ci,0,a.k));else for(let p=a.from;p<=a.to;p++)pts.push(lCell(ci,p,a.k));
+ const n=pts.length-1;if(n<1)return;const fr=[];
+ pts.forEach(([y,x],i)=>{const dx=x-end[1],dy=y-end[0];if(i>0){const[py,px]=pts[i-1];fr.push({transform:`translate(${(px+x)/2-end[1]}px,${(py+y)/2-end[0]-.45}px)`,offset:(i-.5)/n})}fr.push({transform:`translate(${dx}px,${dy}px)`,offset:i/n})});
+ tok.animate(fr,{duration:n*LSTEP,easing:'linear'});
+ if(window.SFX)for(let i=1;i<=n;i++)setTimeout(()=>SFX.tone(520+i*40,.04,.08),i*LSTEP-40);
+}
+function ludoDice(root,L){const d=root.querySelector('.dice');if(!d||!L.rid||root._lr===L.rid)return;root._lr=L.rid;d.classList.remove('rolling');void d.offsetWidth;d.classList.add('rolling')}
 function startLudo(){
  if(needFriends(2))return;
  const names=shuffle(players()).slice(0,4),order=names.length===2?[0,2]:names.length===3?[0,1,2]:[0,1,2,3];
@@ -1089,23 +1112,23 @@ function startLudo(){
 function ludoCan(p,d){return p===-1?d===6:p+d<=56}
 function ludoRoll(){
  const L=G&&G.L;if(!L||L.phase!=='roll'||L.win)return;
- L.dice=1+rnd(6);const pos=L.pos[L.turn],who=L.pl[L.turn].n;L.mv=[0,1,2,3].filter(k=>ludoCan(pos[k],L.dice));
- if(!L.mv.length){L.msg=`${who} رمى ${ar(L.dice)} وما عنده حركة`;L.phase='wait';ludoRender();const g=G;setTimeout(()=>{if(G===g)ludoNext(false)},1500);return}
+ L.dice=1+rnd(6);L.rid=Date.now();L.anim=null;const pos=L.pos[L.turn],who=L.pl[L.turn].n;L.mv=[0,1,2,3].filter(k=>ludoCan(pos[k],L.dice));
+ if(!L.mv.length){L.msg=`${who} رمى ${ar(L.dice)} وما عنده حركة`;L.phase='wait';ludoRender();const g=G;setTimeout(()=>{if(G===g)ludoNext(false)},1100);return}
  L.phase='move';L.msg=`${who} رمى ${ar(L.dice)}`+(L.mv.length>1&&new Set(L.mv.map(k=>pos[k])).size>1?' · اختر القطعة':'');
  ludoRender();
- if(new Set(L.mv.map(k=>pos[k])).size===1){const g=G,k=L.mv[0];setTimeout(()=>{if(G===g&&L.phase==='move')ludoMove(k)},800)}
+ if(new Set(L.mv.map(k=>pos[k])).size===1){const g=G,k=L.mv[0];setTimeout(()=>{if(G===g&&L.phase==='move')ludoMove(k)},450)}
 }
 function ludoMove(k){
  const L=G&&G.L;if(!L||L.phase!=='move'||!L.mv.includes(k))return;
  const j=L.turn,ci=L.pl[j].ci,pos=L.pos[j],who=L.pl[j].n,d=L.dice;
- pos[k]=pos[k]===-1?0:pos[k]+d;let extra=d===6,note=`${who} حرّك قطعة ${ar(d)} خطوات`;
+ const from=pos[k];pos[k]=pos[k]===-1?0:pos[k]+d;L.anim={id:Date.now()+'-'+k,j,k,from,to:pos[k]};const dur=(from===-1?1:d)*LSTEP+120;let extra=d===6,note=`${who} حرّك قطعة ${ar(d)} خطوات`;
  if(pos[k]<=50){const abs=(LSTART[ci]+pos[k])%52;
   if(!LSAFE.includes(abs))L.pos.forEach((op,o)=>{if(o===j)return;const cj=L.pl[o].ci;op.forEach((q,t)=>{if(q>=0&&q<=50&&(LSTART[cj]+q)%52===abs){op[t]=-1;extra=true;note=`💥 ${who} أكل قطعة ${L.pl[o].n}!`;feed(esc(note),'ok')}})});
  }
  if(pos[k]===56){extra=true;note=`🏠 ${who} دخّل قطعة البيت`;feed(esc(note),'ok')}
  L.msg=note+(extra&&!pos.every(p=>p===56)?' · يرمي مرة ثانية':'');
  if(pos.every(p=>p===56)){L.win=who;L.phase='done';L.msg=`🏆 ${who} فاز باللودو!`;addPoint(who,5);feed(`🏆 ${esc(who)} فاز +٥`,'ok');ludoRender();return}
- ludoNext(extra);
+ L.phase='anim';L.mv=[];ludoRender();const g=G;setTimeout(()=>{if(G===g&&L.phase==='anim')ludoNext(extra)},dur);
 }
 function ludoNext(extra){const L=G.L;if(!extra)L.turn=(L.turn+1)%L.pl.length;L.phase='roll';L.mv=[];ludoRender()}
 function ludoBot(){const L=G.L,j=L.turn,ci=L.pl[j].ci,pos=L.pos[j];let best=L.mv[0],bs=-1e9;
@@ -1118,8 +1141,8 @@ function ludoRender(){
   :L.phase==='roll'?`<button class="b-hot" id="lRoll" style="font-size:20px">🎲 ${online?'ارمِ عن':'ارمِ يا'} ${esc(cur.n)}</button>${online?'<p class="meta" style="margin:0">أو يرميها من جواله</p>':''}`
   :L.phase==='move'?`<p class="meta" style="margin:0">${esc(cur.n)} يختار القطعة اللي تلمع</p>`:'';
  arena().innerHTML=`${ludoBoard(L,true)}${ludoBar(L)}<div style="display:flex;align-items:center;gap:14px;justify-content:center;flex-wrap:wrap"><span class="dice" style="color:${LC[cur.ci].c}">${L.dice?DF[L.dice-1]:'🎲'}</span><div><div class="disp" style="font-size:24px">الدور على: <span style="color:${LC[cur.ci].c}">${esc(cur.n)}</span></div><p class="meta" style="margin:2px 0 0">${esc(L.msg||'')}</p></div></div>${ctl}`;
- pub({kind:'ludo',L});
- if(!L.win&&isBot(cur.n)){const g=G;if(L.phase==='roll')setTimeout(()=>{if(G===g&&L.phase==='roll')ludoRoll()},900);else if(L.phase==='move')setTimeout(()=>{if(G===g&&L.phase==='move')ludoMove(ludoBot())},800)}
+ ludoAnim(arena(),L);ludoDice(arena(),L);pub({kind:'ludo',L});
+ if(!L.win&&isBot(cur.n)){const g=G;if(L.phase==='roll')setTimeout(()=>{if(G===g&&L.phase==='roll')ludoRoll()},550);else if(L.phase==='move')setTimeout(()=>{if(G===g&&L.phase==='move')ludoMove(ludoBot())},450)}
 }
 
 /* ================= x-o ================= */
@@ -1360,15 +1383,24 @@ function poolDraw(c,B,aim,vert,ui){
   x.strokeStyle='#3f6fb5';x.lineWidth=1.5;x.beginPath();x.moveTo(sx,sy);x.lineTo(sx-dx*.6,sy-dy*.6);x.stroke();x.lineCap='butt'}
 }
 /* aiming UI: drag on the table to aim, fine-turn buttons, power, spin, shoot; with ball in hand drag the white ball */
+/* best shot for a beginner: the object ball + pocket with the straightest, shortest pot */
+function poolBestAim(B,cu,ok){let best=null;
+ for(const t of B){if(!t.id||t.off||(ok&&!ok(t.id)))continue;
+  for(const[px,py]of PAIM){const d=Math.hypot(t.x-px,t.y-py),ux=(t.x-px)/d,uy=(t.y-py)/d,gx=t.x+ux*PR*2,gy=t.y+uy*PR*2,ax=gx-cu.x,ay=gy-cu.y,al=Math.hypot(ax,ay);if(al<1)continue;
+   const cut=(ax*-ux+ay*-uy)/al;if(cut<.2)continue;
+   let blk=false;for(const o of B){if(o===t||o===cu||o.off)continue;const ox=o.x-cu.x,oy=o.y-cu.y,tt=(ox*ax+oy*ay)/al;if(tt>0&&tt<al&&Math.abs(ox*ay-oy*ax)/al<PR*2){blk=true;break}}if(blk)continue;
+   const sc=cut*2.2-d/140-al/220;if(!best||sc>best.sc)best={sc,a:Math.atan2(ay,ax),p:Math.min(.8,.28+(d+al)/300)}}}
+ if(!best){let t=null,bd=1e9;for(const o of B){if(!o.id||o.off||(ok&&!ok(o.id)))continue;const dd=Math.hypot(o.x-cu.x,o.y-cu.y);if(dd<bd){bd=dd;t=o}}if(t)best={a:Math.atan2(t.y-cu.y,t.x-cu.x),p:.5}}
+ return best}
+/* aiming UI: aim is set for you; touch the table to change it; drag the power bar and let go to shoot */
 function poolUI(box,getB,vert,ctl){
- box.innerHTML=`<canvas class="tbl pool${vert?' v':''}"></canvas>${ctl?`<div class="pctl"><button class="b-ghost" data-rot="-1" aria-label="لف يسار">↺</button>
-  <label class="pw"><span>القوة <b data-pv>٤٥٪</b></span><input type="range" dir="ltr" min="5" max="100" value="45" aria-label="القوة"></label>
-  <button class="b-ghost" data-rot="1" aria-label="لف يمين">↻</button></div>
-  <div class="pctl"><button class="b-ghost pspin" data-spin aria-label="مكان الضربة على البيضاء"><canvas width="88" height="88"></canvas></button><span class="meta" data-sl style="font-size:12px;min-width:64px">ضربة بالوسط</span><button class="b-hot" data-shoot style="flex:1">🎱 اضرب</button></div>
-  <p class="meta" style="margin:2px 0 0;font-size:13px">${ctl.bih?'✋ الكرة بيدك: اسحب البيضاء لأي مكان'+(ctl.bih==='k'?' (ورا الخط)':'')+'، وبعدها صوّب':'اسحب على الطاولة عشان تصوّب، وعدّل بالأسهم'}</p>`:''}`;
- const c=box.querySelector('canvas');const st={a:null,p:.45,s:0,on:!!ctl,moved:false};box._pool=st;
+ box.innerHTML=`<canvas class="tbl pool${vert?' v':''}"></canvas>${ctl?`<div class="pctl pctl1"><button class="b-ghost" data-rot="-1" aria-label="لف يسار">↺</button><button class="b-ghost" data-best style="flex:1">🎯 أفضل ضربة</button><button class="b-ghost" data-rot="1" aria-label="لف يمين">↻</button></div>
+  <div class="ppull"><span>القوة</span><input type="range" dir="ltr" min="0" max="100" value="0" aria-label="اسحب للقوة واترك عشان تضرب"><b data-pv>اسحب واترك</b></div>
+  <p class="meta" style="margin:2px 0 0;font-size:13px">${ctl.bih?'✋ الكرة بيدك: اسحب البيضاء لأي مكان'+(ctl.bih==='k'?' (ورا الخط)':'')+' · ':''}الخط يوريك وين تروح الكرة · المس الطاولة لو تبي تغيّر الاتجاه</p>`:''}`;
+ const c=box.querySelector('canvas');const st={a:null,p:0,on:!!ctl,moved:false};box._pool=st;
  const B=()=>getB(),cueOf=()=>B().find(b=>b.id===0&&!b.off);
- if(st.on){const cu=cueOf(),tg=B().filter(b=>b.id&&!b.off&&(!ctl.okHit||ctl.okHit(b.id)));if(cu&&tg.length){let t=tg[0],bd=1e9;tg.forEach(b=>{const d=Math.hypot(b.x-cu.x,b.y-cu.y);if(d<bd){bd=d;t=b}});st.a=Math.atan2(t.y-cu.y,t.x-cu.x)}else st.a=0}
+ const aimBest=()=>{const cu=cueOf();if(!cu)return;const ba=poolBestAim(B(),cu,ctl&&ctl.okHit);st.a=ba?ba.a:0};
+ if(st.on)aimBest();
  const draw=()=>poolDraw(c,B(),st.on&&st.a!=null?{dx:Math.cos(st.a),dy:Math.sin(st.a),p:st.p}:null,vert,ctl);
  box._draw=draw;draw();
  if(!st.on)return box;
@@ -1378,18 +1410,17 @@ function poolUI(box,getB,vert,ctl){
  const place=e=>{const cu=cueOf();if(!cu)return;let[px,py]=pt(e);px=Math.max(PR,Math.min(ctl.bih==='k'?50:PW-PR,px));py=Math.max(PR,Math.min(PH-PR,py));if(okSpot(px,py)){cu.x=px;cu.y=py;st.moved=true;draw()}};
  c.onpointerdown=e=>{e.preventDefault();try{c.setPointerCapture(e.pointerId)}catch(x){}const cu=cueOf(),[px,py]=pt(e);
   mode=ctl.bih&&cu&&(px-cu.x)**2+(py-cu.y)**2<(PR*3.2)**2?'place':'aim';mode==='place'?place(e):aimAt(e)};
- c.onpointermove=e=>{if(mode==='place')place(e);else if(mode==='aim')aimAt(e)};c.onpointerup=c.onpointercancel=()=>{mode=null};
- const pw=box.querySelector('input'),pv=box.querySelector('[data-pv]');pw.oninput=()=>{st.p=pw.value/100;pv.textContent=ar(pw.value)+'٪';draw()};
- box.querySelectorAll('[data-rot]').forEach(b=>{let iv=null,tm=null;const step=()=>{st.a+=(+b.dataset.rot)*(vert?-1:1)*.003;draw()};
+ c.onpointermove=e=>{if(mode==='place')place(e);else if(mode==='aim')aimAt(e)};c.onpointerup=c.onpointercancel=()=>{if(mode==='place')aimBest(),draw();mode=null};
+ box.querySelectorAll('[data-rot]').forEach(b=>{let iv=null,tm=null;const step=()=>{st.a+=(+b.dataset.rot)*(vert?-1:1)*.004;draw()};
   const go=e=>{e.preventDefault();step();tm=setTimeout(()=>{iv=setInterval(step,30)},300)},end=()=>{clearTimeout(tm);clearInterval(iv)};
   b.onpointerdown=go;b.onpointerup=b.onpointerleave=b.onpointercancel=end;b.onclick=e=>e.preventDefault()});
- const spB=box.querySelector('[data-spin]'),spC=spB.querySelector('canvas'),sl=box.querySelector('[data-sl]');
- const spD=()=>{const x=spC.getContext('2d');x.clearRect(0,0,88,88);const g=x.createRadialGradient(34,32,4,44,44,40);g.addColorStop(0,'#fff');g.addColorStop(1,'#cfc6b6');x.fillStyle=g;x.beginPath();x.arc(44,44,40,0,7);x.fill();
-  x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=1.5;x.beginPath();x.moveTo(44,10);x.lineTo(44,78);x.moveTo(10,44);x.lineTo(78,44);x.stroke();x.fillStyle='#c0392b';x.beginPath();x.arc(44,44-st.s*26,7,0,7);x.fill();
-  sl.textContent=st.s>.15?'⬆️ دفع للأمام':st.s<-.15?'⬇️ سحب للخلف':'ضربة بالوسط'};spD();
- spB.onclick=e=>{e.preventDefault();const r=spC.getBoundingClientRect(),v=-((e.clientY-r.top)/r.height-.5)*2;st.s=Math.abs(v)<.25?0:Math.max(-1,Math.min(1,Math.round(v*2)/2));spD()};
- box.querySelector('[data-shoot]').onclick=()=>{if(st.a==null)return;SFX.c();box.querySelectorAll('button,input').forEach(i=>i.disabled=true);const cu=cueOf();
-  ctl.onShoot({dx:+Math.cos(st.a).toFixed(4),dy:+Math.sin(st.a).toFixed(4),p:+st.p.toFixed(3),s:st.s,cx:st.moved&&cu?+cu.x.toFixed(2):null,cy:st.moved&&cu?+cu.y.toFixed(2):null})};
+ box.querySelector('[data-best]').onclick=()=>{SFX.c();aimBest();draw()};
+ const pw=box.querySelector('.ppull input'),pv=box.querySelector('[data-pv]');let fired=false;
+ const shoot=()=>{if(fired||st.a==null)return;if(st.p<.06){pw.value=0;st.p=0;pv.textContent='اسحب واترك';draw();return}
+  fired=true;SFX.c();box.querySelectorAll('button,input').forEach(i=>i.disabled=true);const cu=cueOf();
+  ctl.onShoot({dx:+Math.cos(st.a).toFixed(4),dy:+Math.sin(st.a).toFixed(4),p:+Math.max(.06,st.p).toFixed(3),s:0,cx:st.moved&&cu?+cu.x.toFixed(2):null,cy:st.moved&&cu?+cu.y.toFixed(2):null})};
+ pw.oninput=()=>{st.p=pw.value/100;pv.textContent=ar(pw.value)+'٪';draw()};
+ pw.onchange=shoot;pw.addEventListener('pointerup',()=>setTimeout(shoot,0));pw.addEventListener('touchend',()=>setTimeout(shoot,0));
  return box}
 /* rules helpers */
 const pOwn=(g,s,id)=>g?(g[s]==='s'?id>=1&&id<=7:id>=9):(id!==8&&id!==0);
@@ -1861,7 +1892,7 @@ async function mqClient(code){
  const wr=m=>{send(m);if(m.o==='set'&&typeof m.p==='string'&&/\/(in|players)\//.test(m.p)&&m.v!=null){setTimeout(()=>send(m),600);setTimeout(()=>send(m),1700)}};
  return api(core,wr,{kind:'mqtt',dropOnLeave:p=>send({o:'drop',p}),close:()=>{send({o:'bye'});end();setTimeout(()=>{try{cl.end()}catch(e){}},400)}});
 }
-const APPV='38';
+const APPV='40';
 /* keep screen awake while in a room */
 let WL=null;async function wake(on){try{if(on&&!WL&&navigator.wakeLock){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}else if(!on&&WL){WL.release();WL=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(R||P))wake(true)});
@@ -1948,7 +1979,12 @@ $('joinF').onsubmit=async e=>{
  await NET.set(`rooms/${code}/players/${pid}`,{name:nm,at:Date.now()});NET.dropOnLeave(`rooms/${code}/players/${pid}`);
  $('joinM').classList.add('hide');attachPhone(code,pid,nm,false);
 };
-function phShow(on){$('phone').classList.toggle('hide',!on);document.body.style.overflow=on?'hidden':'';$('myPh').classList.toggle('hide',on||!(P&&P.host))}
+function phShow(on){if(P&&P.host)on=false;$('phone').classList.toggle('hide',!on);document.body.style.overflow=on?'hidden':'';$('myPh').classList.add('hide')}
+/* the host plays from the main screen; only games with a secret word get a small private box there */
+function hostSlot(v){const hm=$('hostMe'),pv=$('phView');if(!hm||!pv)return;
+ const need=!!(P&&P.host&&v&&(v.kind==='spy'||v.kind==='bara'));
+ if(need){if(pv.parentNode!==$('hmSlot'))$('hmSlot').appendChild(pv)}else if(pv.parentNode!==document.querySelector('#phone .ph-main'))document.querySelector('#phone .ph-main').prepend(pv);
+ hm.classList.toggle('hide',!need)}
 function attachPhone(code,pid,nm,host){wake(true);
  P={code,pid,name:nm,vid:null,offs:[],host};
  phShow(true);$('phHost').classList.toggle('hide',!host);
@@ -1994,11 +2030,11 @@ $('phMic').onclick=()=>{
  try{rec.start()}catch(e){rec=null;$('phMic').classList.remove('rec')}
 };
 function phoneEnd(){if(!P)return;$('phView').innerHTML='<div class="big" style="font-size:36px">انتهت الغرفة</div><p class="meta">المضيف سكّر الغرفة.</p>';}
-function phoneLeave(){auto=false;autoStop();if(!(P&&P.host))wake(false);
+function phoneLeave(){auto=false;autoStop();hostSlot(null);if(!(P&&P.host))wake(false);
  if(P&&P.host){P.offs.forEach(f=>f());if(NET&&R)NET.remove(`rooms/${P.code}/players/${P.pid}`);P=null;phShow(false);$('myPh').classList.add('hide');renderHostPlay();return}
  voiceLeave();if(P){P.offs.forEach(f=>f());NET.remove(`rooms/${P.code}/players/${P.pid}`);NET.close();P=null}$('phone').classList.add('hide');document.body.style.overflow='';renderVoice()}
 $('phHost').onclick=()=>phShow(false);$('myPh').onclick=()=>phShow(true);
-function renderHostPlay(){const on=!!(P&&P.host);$('hcI').placeholder=on?'اكتب جوابك أو رسالتك (باسم '+P.name+')':'اكتب للاعبين';$('hostPlay').classList.toggle('hide',on);$('hpNote').textContent=on?'أنت داخل اللعب باسم '+P.name+'. اضغط «📱 شاشتي كلاعب» عشان تجاوب وتلعب.':'اكتب اسمك عشان تدخل اللعب مثلهم، وتجاوب من نفس جوالك'}
+function renderHostPlay(){const on=!!(P&&P.host);$('hcI').placeholder=on?'اكتب جوابك أو رسالتك (باسم '+P.name+')':'اكتب للاعبين';$('hostPlay').classList.toggle('hide',on);$('hpNote').textContent=on?'أنت داخل اللعب باسم '+P.name+'. العب من هالشاشة نفسها: لما يجي دورك العب من هنا، والأسئلة جاوبها من خانة الكتابة تحت.':'اكتب اسمك عشان تدخل اللعب مثلهم، وتلعب من نفس هالشاشة'}
 $('hostPlay').onsubmit=async e=>{e.preventDefault();if(!R||(P&&P.host))return;const name=$('hpName').value.trim().slice(0,14);if(!name){$('hpName').focus();return}
  try{localStorage.setItem('rn-name',name)}catch(x){}
  const ps=await NET.get(`rooms/${R.code}/players`)||{};let nm=name,i=2;while(Object.values(ps).some(p=>p&&p.name===nm))nm=name+' '+ar(i++);
@@ -2011,7 +2047,7 @@ function mySecret(rid){return new Promise(res=>{if(!P)return res(null);const pat
  off=NET.on(path,chk);NET.get(path).then(chk);
  const iv=setInterval(()=>{tries++;if(tries>12)return fin(null);send('sec?');NET.get(path).then(chk)},800)})}
 function phoneView(v){
- const V=$('phView');
+ const V=$('phView');hostSlot(v);
  $('phone').classList.toggle('game',['ludo','xo','pool','bowl'].includes(v.kind));if(P){P.qOpen=(v.kind==='text'||v.kind==='number')&&!v.done&&(!v.who||v.who===P.name);if(P.qOpen)autoStart();else autoStop()}$('phCI').inputMode='text';$('phCI').placeholder='اكتب جوابك أو رسالتك';
  if(v.kind==='text'||v.kind==='number'){
   const num=v.kind==='number';
@@ -2035,11 +2071,12 @@ function phoneView(v){
   return;
  }
  if(v.kind==='ludo'&&v.L){
-  const L=v.L,cur=L.pl[L.turn],my=!L.win&&cur&&cur.n===P.name;
+  const L=v.L,cur=L.pl[L.turn],my=!L.win&&cur&&cur.n===P.name,sig=JSON.stringify(L);if(V.dataset.k==='ludo'&&V._lsig===sig)return;V.dataset.k='ludo';V._lsig=sig;
   V.innerHTML=`${ludoBoard(L,my)}${ludoBar(L)}<div style="display:flex;align-items:center;gap:10px;justify-content:center"><span class="dice" style="font-size:48px;color:${LC[cur.ci].c}">${L.dice?DF[L.dice-1]:'🎲'}</span><p class="meta" style="margin:0">${esc(L.msg||'')}</p></div>
    ${L.win?`<div class="disp win" style="font-size:30px">🏆 ${esc(L.win)}</div>`:my?(L.phase==='roll'?'<button class="b-hot" id="phRoll" style="font-size:22px;width:100%">🎲 دورك! ارمِ النرد</button>':L.phase==='move'?'<div class="disp" style="font-size:24px">اضغط القطعة اللي تلمع</div>':''):`<p class="meta">الدور على ${esc(cur.n)}</p>`}`;
   const rb=$('phRoll');if(rb)rb.onclick=()=>{rb.disabled=true;act('ludo:roll')};
   V.querySelector('.ludo').onclick=e=>{const t=e.target.closest('[data-t]');if(t)act('ludo:t'+t.dataset.t)};
+  ludoAnim(V,L);ludoDice(V,L);
   return;
  }
  if(v.kind==='bara'){
@@ -2069,7 +2106,7 @@ function phoneView(v){
    if(st.moving&&st.shot){const B0=poolFrom(st.shot.b0);poolUI(box,()=>B0,true,null);play(st.shot)}
    else{const Bs=poolFrom(st.b);poolUI(box,()=>Bs,true,my?{bih:st.bih,okHit:poolOkHit(st,s),onShoot:o=>{
     const id=Date.now().toString(36)+rnd(1e4);act(`pool:${o.dx},${o.dy},${o.p},${id},${o.s}${o.cx!=null?`,${o.cx},${o.cy}`:''}`);
-    V.dataset.sig=[st.tid,st.turn,true,false,false,id].join();V.querySelector('.disp').textContent='🎱 …';box.querySelectorAll('.pctl,.meta').forEach(e=>e.remove());if(V._anim)V._anim.cancel();
+    V.dataset.sig=[st.tid,st.turn,true,false,false,id].join();V.querySelector('.disp').textContent='🎱 …';box.querySelectorAll('.pctl,.ppull,.meta').forEach(e=>e.remove());if(V._anim)V._anim.cancel();
     play({id,b0:poolArr(Bs),dx:o.dx,dy:o.dy,p:o.p,s:o.s,cx:o.cx,cy:o.cy})}}:null)}}
   $('phPI').innerHTML=poolTeams(st)+`<p class="meta pcom" style="margin:2px 0 0">${esc(st.msg||'')}</p>`;
   return;
